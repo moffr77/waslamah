@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Closing, NavLink } from '@instinct/files';
-import { BASMALA, SURAHS } from './quran';
+import { BASMALA, PAGE_COUNT, SURAHS, pageSurahs } from './quran';
+import { PAGE_JUZ } from './data/pageJuz';
+import { useStored } from './storage';
 import { ayahText, loadHadith, loadTafsir, surahName, tafsirAt } from './corpus';
 import { searchCorpus, type Hit } from './search';
 import type { FavoritesApi } from './favorites';
 import { GoldIcon } from './GoldIcon';
 import { Chevron, CloseIcon } from './icons';
+import { STORIES } from './data/stories';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const digits = (value: number) =>
@@ -116,6 +119,73 @@ export function RotatingAyah({ onOpen }: { onOpen: (route: string) => void }) {
     );
 }
 
+
+/* ------------------------------------------------------------- home pieces */
+
+/** The page he stopped on, so reading picks up where he left off. */
+export function ContinueReading() {
+    const [page] = useStored<number>('deen.quran.page.v1', 1);
+    const surah = pageSurahs(page)[0] ?? 1;
+    const name = SURAHS.find((entry) => entry.n === surah)?.name ?? '';
+    const share = Math.round((page / PAGE_COUNT) * 100);
+    return (
+        <NavLink to="/quran" className="frame continue-card">
+            <span className="continue-icon">
+                <GoldIcon name="quran" size={30} />
+            </span>
+            <span className="continue-text">
+                <span className="continue-kicker">كمّل قراءة</span>
+                <span className="continue-title">سورة {name}</span>
+                <span className="continue-sub">
+                    صفحة <bdi>{digits(page)}</bdi> · الجزء <bdi>{digits(PAGE_JUZ[page] ?? 1)}</bdi>
+                </span>
+            </span>
+            <Chevron dir="start" size={18} />
+            <span className="continue-bar" aria-hidden="true">
+                <span style={{ width: `${share}%` }} />
+            </span>
+        </NavLink>
+    );
+}
+
+/** The adhkar that fit this part of the day. */
+export function AdhkarNow() {
+    const hour = new Date().getHours();
+    const morning = hour >= 4 && hour < 16;
+    return (
+        <NavLink to="/adhkar" className="frame adhkar-now">
+            <span className="adhkar-now-icon">
+                <GoldIcon name="adhkar" size={26} />
+            </span>
+            <span className="adhkar-now-text">
+                <span className="adhkar-now-title">{morning ? 'أذكار الصباح' : 'أذكار المساء'}</span>
+                <span className="adhkar-now-sub">{morning ? 'ابدأ يومك بالذكر' : 'اقفل يومك بالذكر'}</span>
+            </span>
+            <Chevron dir="start" size={18} />
+        </NavLink>
+    );
+}
+
+/** Four quiet shortcuts, small enough to leave the screen to what matters. */
+export function QuickRow() {
+    const items = [
+        { to: '/quran', name: 'quran', label: 'المصحف' },
+        { to: '/adhkar', name: 'adhkar', label: 'الأذكار' },
+        { to: '/qibla', name: 'qibla', label: 'القبلة' },
+        { to: '/prayers', name: 'prayers', label: 'المواقيت' },
+    ];
+    return (
+        <div className="quick-row">
+            {items.map((item) => (
+                <NavLink key={item.to} to={item.to} className="quick-pill">
+                    <GoldIcon name={item.name} size={22} />
+                    <span>{item.label}</span>
+                </NavLink>
+            ))}
+        </div>
+    );
+}
+
 /* ------------------------------------------------------------------- share */
 
 async function shareApp() {
@@ -166,7 +236,11 @@ const MORE: { to: string; name: string; title: string; sub: string }[] = [
     { to: '/calendar', name: 'calendar', title: 'التقويم الهجري', sub: 'التاريخ والأيام' },
     { to: '/fasting', name: 'fasting', title: 'الصيام', sub: 'الإمساك والإفطار' },
     { to: '/articles', name: 'names', title: 'مقالات', sub: 'موضوعات من التفسير والحديث' },
-    { to: '/stories', name: 'quran', title: 'قصص الأنبياء', sub: 'قصص من القرآن مع تفسير الميسر' },
+    { to: '/stories', name: 'quran', title: 'قصص الأنبياء', sub: 'عشرة أنبياء، حكايات كاملة بالتفصيل' },
+    { to: '/sahaba', name: 'names', title: 'قصص الصحابة', sub: 'سير أبو بكر وعمر وبلال وغيرهم' },
+    { to: '/khatma', name: 'quran', title: 'ختمة القرآن', sub: 'وردك اليومي ونسبة الختمة' },
+    { to: '/quiz', name: 'ask', title: 'مسابقات', sub: 'أسئلة إسلامية بإجاباتها ومصادرها' },
+    { to: '/search', name: 'names', title: 'بحث', sub: 'دوّر في القرآن والحديث' },
     { to: '/quotes', name: 'duas', title: 'اقتباسات', sub: 'آيات وأحاديث للمشاركة' },
     { to: '/reminder', name: 'ask', title: 'تذكير يومي', sub: 'آية أو حديث كل يوم' },
     { to: '/settings', name: 'settings', title: 'الإعدادات', sub: 'المظهر والموقع والحساب' },
@@ -210,9 +284,16 @@ export function FavoritesScreen({ fav }: { fav: FavoritesApi }) {
             </header>
             <section className="sheet">
                 {fav.list.length === 0 ? (
-                    <p className="note">
-                        لسه مفيش حاجة محفوظة. من القرآن أو من نتايج البحث، دوس النجمة على أي آية أو حديث وهتلاقيه هنا.
-                    </p>
+                    <div className="empty-state">
+                        <GoldIcon name="favorites" size={44} />
+                        <p className="empty-title">لسه مفيش حاجة محفوظة</p>
+                        <p className="empty-sub">
+                            من المصحف أو من نتايج البحث، دوس النجمة على أي آية أو حديث وهتلاقيه هنا.
+                        </p>
+                        <NavLink to="/quran" className="btn">
+                            افتح المصحف
+                        </NavLink>
+                    </div>
                 ) : null}
                 {fav.list.map((item) => (
                     <article key={item.id} className="frame src-card">
@@ -453,7 +534,7 @@ export function AboutScreen() {
                     <p className="src-text is-open">
                         القرآن: مصحف المدينة بخط عثماني من api.alquran.cloud، مع أرقام صفحات المصحف (٦٠٤ صفحة). التفسير:
                         «تفسير الميسر» لمجمع الملك فهد لطباعة المصحف الشريف. الحديث: صحيح البخاري وصحيح مسلم والأربعون
-                        النووية من مجموعة hadith-api، ورياض الصالحين للنووي من AhmedBaset/hadith-json بالأرقام الخاصة بالفهرس الرقمي. قصص الأنبياء: مختارات من القرآن وتفسير الميسر. التلاوة: مشاري راشد العفاسي من
+                        النووية من مجموعة hadith-api، ورياض الصالحين للنووي من AhmedBaset/hadith-json بالأرقام الخاصة بالفهرس الرقمي. قصص الأنبياء: حكايات مكتوبة بأسلوب سردي من القرآن وأخبار ابن كثير في قصص الأنبياء، مع بيان ما اختلف فيه العلماء. التلاوة: مشاري راشد العفاسي من
                         mp3quran.net. الأذكار: «حصن المسلم» من hisnmuslim.com. التاريخ الهجري: تقويم أم القرى. المواقيت:
                         حساب فلكي على الجهاز.
                     </p>
@@ -461,7 +542,7 @@ export function AboutScreen() {
                 <p className="block-label">ناقص في النسخة دي</p>
                 <article className="frame src-card">
                     <p className="src-text is-open">
-                        سير الصحابة والخطب مش متاحة في النسخة دي. قصص الأنبياء مختارات من القرآن، مش نسخة من كتاب ابن كثير.
+                        سير الصحابة والخطب مش متاحة في النسخة دي. قصص الأنبياء مكتوبة بأسلوب سردي ومنقولة في أخبارها من ابن كثير، مش نص الكتاب بحرفه.
                     </p>
                 </article>
                 <Closing>واسلاماه — رفيقك في طريق الإيمان.</Closing>
@@ -470,34 +551,162 @@ export function AboutScreen() {
     );
 }
 
-const STORIES = [
-    {title:'آدم عليه السلام', surah:2, first:30, last:39},
-    {title:'نوح عليه السلام', surah:11, first:25, last:49},
-    {title:'إبراهيم عليه السلام', surah:21, first:51, last:73},
-    {title:'يوسف عليه السلام', surah:12, first:4, last:101},
-    {title:'موسى عليه السلام', surah:28, first:3, last:46},
-    {title:'عيسى عليه السلام', surah:19, first:16, last:36},
-];
-
 export function StoriesScreen() {
-    const [pick,setPick] = useState<number|null>(null);
-    const [tafsir,setTafsir] = useState<string[]|null>(null);
-    const [failed,setFailed] = useState(false);
+    const [open, setOpen] = useState<string | null>(null);
+    const [showTafsir, setShowTafsir] = useState(false);
+    const [tafsir, setTafsir] = useState<string[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    const story = STORIES.find((entry) => entry.id === open) ?? null;
+
     useEffect(() => {
-        let live = true;
-        void loadTafsir().then((list) => {if (live) setTafsir(list);}).catch(() => {if (live) setFailed(true);});
-        return () => {live = false;};
-    },[]);
-    const story = pick === null ? null : STORIES[pick];
-    return <div className="screen">
-        <header className="screen-head"><h2 className="screen-title">قصص الأنبياء</h2><p className="screen-sub">مختارات من القرآن الكريم، جنب تفسير الميسر</p></header>
-        <section className="sheet"><div className="topic-grid">{STORIES.map((entry, i) => <button key={entry.title} className="frame topic-card" type="button" aria-pressed={i===pick} onClick={() => setPick(i)}>{entry.title}</button>)}</div>
-        {story ? <><p className="block-label">سورة {surahName(story.surah)} · الآيات {digits(story.first)} إلى {digits(story.last)}</p>
-        {failed ? <p className="note">مقدرناش نفتح التفسير على الجهاز ده.</p> : null}
-        {Array.from({length:story.last-story.first+1},(_,i) => {
-            const n = story.first+i;
-            return <article className="frame src-card" key={`${story.surah}:${n}`}><p className="src-ref">{surahName(story.surah)}: {digits(n)}</p><p className="src-text is-open">{ayahText(story.surah,n)}</p>{tafsir ? <><p className="src-note">تفسير الميسر، مجمع الملك فهد</p><p className="src-text is-open">{tafsirAt(tafsir,story.surah,n)}</p></> : null}</article>;
-        })}</> : null}</section></div>;
+        window.scrollTo(0, 0);
+    }, [open]);
+
+    const openTafsir = () => {
+        setShowTafsir(true);
+        if (tafsir || failed) return;
+        void loadTafsir()
+            .then((list) => setTafsir(list))
+            .catch(() => setFailed(true));
+    };
+
+    if (!story) {
+        return (
+            <div className="screen">
+                <header className="screen-head">
+                    <h2 className="screen-title">قصص الأنبياء</h2>
+                    <p className="screen-sub">حكايات مكتوبة من أولها لآخرها، من القرآن وأخبار ابن كثير</p>
+                </header>
+                <section className="sheet">
+                    <div className="story-list">
+                        {STORIES.map((entry) => (
+                            <button
+                                key={entry.id}
+                                type="button"
+                                className="frame story-item"
+                                onClick={() => setOpen(entry.id)}
+                            >
+                                <span className="si-text">
+                                    <span className="si-name">{entry.name}</span>
+                                    <span className="si-sub">{entry.sub}</span>
+                                </span>
+                                <span className="si-era">{entry.era}</span>
+                                <Chevron dir="start" size={16} />
+                            </button>
+                        ))}
+                    </div>
+                    <p className="note">
+                        كل قصة مكتوبة بالتفصيل: العصر والمكان، والسرد كامل، والآيات في مكانها من الحكاية، وتفسيرها لو حبيت.
+                    </p>
+                </section>
+            </div>
+        );
+    }
+
+    const verses = story.blocks.filter((block): block is { k: 'v'; s: number; a: number } => block.k === 'v');
+    const seen = new Set<string>();
+    const refs = verses.filter((verse) => {
+        const key = `${verse.s}:${verse.a}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+
+    return (
+        <div className="screen story-read">
+            <header className="story-head">
+                <button type="button" className="round-btn dark" onClick={() => setOpen(null)} aria-label="رجوع">
+                    <Chevron dir="end" size={18} />
+                </button>
+                <div>
+                    <h2 className="story-title">{story.name}</h2>
+                    <p className="story-sub">{story.sub}</p>
+                </div>
+            </header>
+            <div className="story-meta">
+                <span className="story-chip">{story.era}</span>
+                <span className="story-chip">{story.place}</span>
+                <span className="story-chip">{story.quran}</span>
+            </div>
+            <article className="frame story-body">
+                <p className="story-lead">{story.lead}</p>
+                {story.blocks.map((block, index) => {
+                    if (block.k === 'h') {
+                        return (
+                            <h3 className="story-h" key={`h${index}`}>
+                                {block.text}
+                            </h3>
+                        );
+                    }
+                    if (block.k === 'v') {
+                        return (
+                            <blockquote className="story-verse" key={`v${index}`}>
+                                <p className="story-ayah">{ayahText(block.s, block.a)}</p>
+                                <cite className="story-ref">
+                                    {surahName(block.s)}: {digits(block.a)}
+                                </cite>
+                            </blockquote>
+                        );
+                    }
+                    if (block.k === 'n') {
+                        return (
+                            <p className="story-note" key={`n${index}`}>
+                                {block.text}
+                            </p>
+                        );
+                    }
+                    return (
+                        <p className="story-p" key={`p${index}`}>
+                            {block.text}
+                        </p>
+                    );
+                })}
+                {story.diff ? (
+                    <div className="story-diff">
+                        <b>خلاف العلماء</b>
+                        <p>{story.diff}</p>
+                    </div>
+                ) : null}
+                <p className="story-source">المصادر: {story.source}</p>
+                <div className="story-actions">
+                    <button type="button" className="story-btn" onClick={openTafsir}>
+                        تفسير آيات القصة
+                    </button>
+                    <NavLink className="story-btn" to="/quran">
+                        افتح المصحف
+                    </NavLink>
+                </div>
+            </article>
+            {showTafsir ? (
+                <div className="sheet-layer" role="dialog" aria-label="تفسير الآيات">
+                    <div className="sheet-card">
+                        <div className="sheet-head">
+                            <span className="sheet-title">تفسير الآيات · الميسر</span>
+                            <button type="button" className="round-btn dark" onClick={() => setShowTafsir(false)} aria-label="إغلاق">
+                                <CloseIcon size={18} />
+                            </button>
+                        </div>
+                        {failed ? <p className="note">مقدرناش نفتح التفسير على الجهاز ده.</p> : null}
+                        {!tafsir && !failed ? <p className="note is-live">بيفتح التفسير…</p> : null}
+                        {tafsir
+                            ? refs.map((verse) => (
+                                  <article className="src-card" key={`${verse.s}:${verse.a}`}>
+                                      <div className="src-head">
+                                          <span className="src-ref">
+                                              {surahName(verse.s)}: {digits(verse.a)}
+                                          </span>
+                                      </div>
+                                      <p className="src-text is-open">{ayahText(verse.s, verse.a)}</p>
+                                      <p className="src-note">تفسير الميسر، مجمع الملك فهد</p>
+                                      <p className="src-text is-open">{tafsirAt(tafsir, verse.s, verse.a)}</p>
+                                  </article>
+                              ))
+                            : null}
+                    </div>
+                </div>
+            ) : null}
+        </div>
+    );
 }
 
 export { BASMALA, SURAHS, digits };

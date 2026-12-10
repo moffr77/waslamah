@@ -3,7 +3,18 @@
 // is sent straight to Google. Answers are grounded in the passages the app
 // already retrieved, and are asked to cite them by number.
 
+import { readJson } from './net';
+
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
+
+// Ask for UTF-8 by name, and take the body as bytes so nothing in between can
+// decode it with the wrong charset.
+const ASK_HEADERS = {
+    'Content-Type': 'application/json; charset=utf-8',
+    Accept: 'application/json',
+    'Accept-Charset': 'utf-8',
+    'Accept-Encoding': 'gzip',
+};
 
 export type GeminiSource = { ref: string; text: string };
 
@@ -20,7 +31,7 @@ async function pickModel(key: string): Promise<string> {
     const response = await fetch(`${BASE}/models`, { headers: { 'x-goog-api-key': key } });
     if (response.status === 400 || response.status === 403) throw new Error('المفتاح مش مقبول. اتأكد إنه مفتاح Gemini صح.');
     if (!response.ok) throw new Error(`جوجل رد بخطأ ${response.status}.`);
-    const json = (await response.json()) as { models?: ModelInfo[] };
+    const json = await readJson<{ models?: ModelInfo[] }>(response);
     const usable = (json.models ?? []).filter((model) => (model.supportedGenerationMethods ?? []).includes('generateContent'));
     if (usable.length === 0) throw new Error('المفتاح مش شايف أي موديل متاح.');
     const flash =
@@ -61,10 +72,10 @@ export async function askGemini(key: string, question: string, sources: GeminiSo
     if (response.status === 400 || response.status === 403) throw new Error('جوجل رفض المفتاح. اتأكد إن المفتاح شغال ومسموح له.');
     if (response.status === 429) throw new Error('الحد المسموح للمفتاح خلص دلوقتي. جرّب بعد شوية أو استخدم البحث من المصادر.');
     if (!response.ok) throw new Error(`جوجل رد بخطأ ${response.status}.`);
-    const json = (await response.json()) as {
+    const json = await readJson<{
         candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
         promptFeedback?: { blockReason?: string };
-    };
+    }>(response);
     if (json.promptFeedback?.blockReason) throw new Error('جوجل رفض السؤال ده.');
     const text = (json.candidates?.[0]?.content?.parts ?? [])
         .map((part) => part.text ?? '')
@@ -83,12 +94,12 @@ export async function askWorker(url: string, question: string, sources: GeminiSo
     const context = `${INSTRUCTIONS}\n\n${sources.map((source, i) => `[${i + 1}] ${source.ref}\n${source.text}`).join('\n\n')}`.slice(0, 7900);
     const response = await fetch(endpoint.href, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: ASK_HEADERS,
         body: JSON.stringify({ question: question.slice(0, 4000), context }),
     });
     if (response.status === 429) throw new Error('الطلبات كتير دلوقتي. جرّب بعد شوية، والمصادر تحت شغالة.');
     if (!response.ok) throw new Error(`السيرفر رد بخطأ ${response.status}. المصادر المرفقة لسه متاحة.`);
-    const json = (await response.json()) as { ok?: boolean; answer?: string; provider?: string; model?: string };
+    const json = await readJson<{ ok?: boolean; answer?: string; provider?: string; model?: string }>(response);
     const answer = typeof json.answer === 'string' ? json.answer.trim() : '';
     if (!json.ok || !answer) throw new Error('السيرفر مارجّعش إجابة.');
     return { text: answer, model: [json.provider, json.model].filter(Boolean).join(' · ') || 'Cloudflare Worker' };

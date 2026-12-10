@@ -5,6 +5,8 @@ import { METHODS, PRAYER_NAMES, type Method, type MethodId, type PrayerKey } fro
 import type { LocProps, Place } from './location';
 import type { Theme } from './theme';
 import { Chevron, CloseIcon, PrayerGlyph } from './icons';
+import { DEFAULT_REMINDERS, saveReminders, type Reminder } from './reminders';
+import { useStored } from './storage';
 
 const REMINDABLE: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -133,6 +135,14 @@ export function SettingsPanel({
     onPreviewAdhan: () => void;
 }) {
     const [sheet, setSheet] = useState<null | 'city' | 'method' | 'asr' | 'sound'>(null);
+    const [dailyReminders, setDailyReminders] = useStored<Reminder[]>('deen.reminders.v1', DEFAULT_REMINDERS);
+    const patchReminder = (id: string, patch: Partial<Reminder>) => {
+        const next = dailyReminders.map((item) => (item.id === id ? { ...item, ...patch } : item));
+        setDailyReminders(next);
+        saveReminders(next);
+    };
+    const clockValue = (hour: number, minute: number) =>
+        `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     const [cityQuery, setCityQuery] = useState('');
     const [playing, setPlaying] = useState(false);
     const [soundError, setSoundError] = useState('');
@@ -297,6 +307,40 @@ export function SettingsPanel({
                 <p className="set-note">
                     جوه الصفحة، شاشة الأذان بتظهر في وقت الصلاة. الإشعار بره الصفحة بيجي من نسخة الأندرويد (APK) وبتحدده
                     الصلوات اللي هنا.
+                </p>
+
+                <p className="block-label">تذكيرات يومية</p>
+                <div className="rem-list">
+                    {dailyReminders.map((item) => (
+                        <div className="rem-row" key={item.id}>
+                            <div className="rem-text">
+                                <span className="rem-title">{item.title}</span>
+                                <span className="rem-body">{item.body}</span>
+                            </div>
+                            <input
+                                className="rem-time"
+                                type="time"
+                                lang="en-GB"
+                                dir="ltr"
+                                value={clockValue(item.hour, item.minute)}
+                                aria-label={`وقت ${item.title}`}
+                                onChange={(event) => {
+                                    const [hour, minute] = event.target.value.split(':');
+                                    patchReminder(item.id, { hour: Number(hour), minute: Number(minute) });
+                                }}
+                            />
+                            <button
+                                type="button"
+                                className={`mini-switch${item.enabled ? ' is-on' : ''}`}
+                                aria-pressed={item.enabled}
+                                aria-label={`تشغيل ${item.title}`}
+                                onClick={() => patchReminder(item.id, { enabled: !item.enabled })}
+                            />
+                        </div>
+                    ))}
+                </div>
+                <p className="set-note">
+                    التذكيرات دي بتتقرأ من نسخة الأندرويد وبتظهر في الوقت اللي تختاره، وبتفضل محفوظة بعد ما تقفل التطبيق.
                 </p>
             </Card>
 

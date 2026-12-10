@@ -13,7 +13,9 @@ export type ScheduleTime = { key: string; name: string; at: string; epochMs: num
 
 export type ScheduleDay = { date: string; times: ScheduleTime[] };
 
-export type NotifySettings = { sound: 'full' | 'short' | 'silent'; prayers: Record<string, boolean> };
+// 'none' is what the APK wrapper reads as "no sound at all"; it treats a
+// missing sound field as 'full', so the app always states it explicitly.
+export type NotifySettings = { sound: 'full' | 'short' | 'none'; prayers: Record<string, boolean> };
 
 export type PrayerSchedule = {
     app: 'waslamah';

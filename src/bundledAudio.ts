@@ -15,3 +15,9 @@ export function isBundled(surah: number): boolean {
 export function bundledUrl(surah: number): string {
     return `./audio/${String(surah).padStart(3, '0')}.mp3`;
 }
+
+export const BUNDLED_SECONDS: Record<number, number> = {1:51.9,93:65.1,94:43.0,95:64.9,96:95.1,97:45.2,98:126.5,99:60.0,100:70.0,101:62.6,102:62.6,103:27.4,104:58.0,105:48.7,106:42.6,107:57.6,108:24.5,109:54.3,110:35.0,111:41.6,112:21.7,113:33.1,114:50.1};
+
+export function bundledSeconds(surah: number): number {
+    return BUNDLED_SECONDS[surah] ?? 0;
+}

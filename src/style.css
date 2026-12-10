@@ -8,9 +8,9 @@
     --ink-2: #5f7269;
     --ink-3: #97a8a0;
     --line: #e7efea;
-    --green: #12a06e;
-    --green-2: #0b7d57;
-    --green-soft: rgba(18, 160, 110, 0.12);
+    --green: #a8761f;
+    --green-2: #8a6a1f;
+    --green-soft: rgba(168, 118, 31, 0.12);
     --cream: #fbf6ec;
     --gold: #e0b24a;
     --shadow: 0 -10px 34px rgba(4, 40, 26, 0.16);
@@ -19,7 +19,7 @@
     --map-land-1: #eef7f1;
     --map-land-2: #dcefe3;
     --map-grid: #a9c9b7;
-    --app-font: var(--file-font-text, system-ui, sans-serif);
+    --app-font: 'Cairo App', var(--file-font-text, system-ui, sans-serif);
     --app-display: var(--file-font-display, var(--app-font));
 }
 
@@ -31,9 +31,9 @@
     --ink-2: #9db1a8;
     --ink-3: #6f8479;
     --line: #22332b;
-    --green: #2fbd8a;
-    --green-2: #17a273;
-    --green-soft: rgba(47, 189, 138, 0.16);
+    --green: #e0b24a;
+    --green-2: #e8ca82;
+    --green-soft: rgba(224, 178, 74, 0.16);
     --cream: #1d1a14;
     --shadow: 0 -10px 34px rgba(0, 0, 0, 0.4);
     --map-sea-1: #123a3c;
@@ -520,14 +520,16 @@ body {
     color: var(--ink-3);
 }
 
-.g1 { background: linear-gradient(150deg, #35d0a0, #0f9b6c); }
-.g2 { background: linear-gradient(150deg, #7fd3a1, #2fa06b); }
-.g3 { background: linear-gradient(150deg, #6fc8e8, #2a7fc4); }
-.g4 { background: linear-gradient(150deg, #8ec9f5, #3f6fd8); }
+/* Every tile in the app is gold: one family, eight depths, no other hue. */
+.g1 { background: linear-gradient(150deg, #f2dca6, #c99a34); }
+.g2 { background: linear-gradient(150deg, #e8ca82, #b8892f); }
+.g3 { background: linear-gradient(150deg, #f7e6b4, #d0a24a); }
+.g4 { background: linear-gradient(150deg, #dcc07a, #a8761f); }
 .g5 { background: linear-gradient(150deg, #f6cf6b, #e29a2c); }
-.g6 { background: linear-gradient(150deg, #b39ce8, #6d4fc4); }
-.g7 { background: linear-gradient(150deg, #f0a9a0, #d2635a); }
-.g8 { background: linear-gradient(150deg, #9fd7c4, #3f9c86); }
+.g6 { background: linear-gradient(150deg, #e6d3a2, #b39a63); }
+.g7 { background: linear-gradient(150deg, #f0d2a0, #cf9d5a); }
+.g8 { background: linear-gradient(150deg, #e6d3a2, #a8905a); }
+.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8 { color: #2a1f0c; }
 
 /* ------------------------------------------------------------------ chips and buttons */
 
@@ -648,9 +650,9 @@ body {
 }
 
 .round-btn.light {
-    background: rgba(255, 255, 255, 0.9);
-    border-color: rgba(255, 255, 255, 0.6);
-    color: #10241c;
+    background: var(--sheet-2);
+    border-color: var(--frame-line);
+    color: var(--gold-ink);
 }
 
 .round-btn.dark {
@@ -1707,7 +1709,7 @@ body {
 }
 
 .mushaf-ayah:active {
-    background: rgba(18, 160, 110, 0.16);
+    background: rgba(224, 178, 74, 0.18);
     border-radius: 4px;
 }
 
@@ -1915,7 +1917,7 @@ body {
     padding: 14px;
     border-radius: 16px;
     background: var(--green-soft);
-    border: 1px solid rgba(18, 160, 110, 0.28);
+    border: 1px solid rgba(224, 178, 74, 0.32);
     display: grid;
     gap: 8px;
 }
@@ -1945,7 +1947,7 @@ body {
 }
 
 .src-card.is-direct {
-    border-color: rgba(18, 160, 110, 0.35);
+    border-color: rgba(224, 178, 74, 0.4);
 }
 
 .src-head {
@@ -2135,7 +2137,7 @@ body {
     background: var(--green);
     color: #fff;
     font-weight: 700;
-    box-shadow: 0 2px 8px rgba(18, 160, 110, 0.28);
+    box-shadow: 0 2px 8px rgba(224, 178, 74, 0.3);
 }
 
 .set-row {
@@ -2469,6 +2471,7 @@ body {
     --gold: #c9a24a;
     --gold-ink: #8a6a1f;
     --shadow: 0 -10px 34px rgba(90, 68, 20, 0.16);
+    --page-solid: #f7efdd;
 }
 
 .app[data-theme='dark'] {
@@ -2491,6 +2494,7 @@ body {
     --map-land-1: #1c1608;
     --map-land-2: #14100a;
     --map-grid: rgba(216, 178, 90, 0.22);
+    --page-solid: #0a0806;
 }
 
 html,
@@ -2803,10 +2807,570 @@ body { overflow-x: hidden; }
     overflow: hidden;
     background-image: linear-gradient(160deg, rgba(216, 178, 90, 0.16), transparent 62%);
 }
-.next-hero-art { position: absolute; inset-inline: 0; bottom: 0; height: 62px; color: var(--metal); opacity: 0.32; pointer-events: none; }
+.next-hero-art {
+    position: absolute;
+    inset-inline-end: 10px;
+    bottom: 8px;
+    width: 118px;
+    height: 54px;
+    color: var(--metal);
+    opacity: 0.3;
+    pointer-events: none;
+}
 .next-hero-art svg { width: 100%; height: 100%; }
 .next-hero-label { font-size: 11.5px; color: var(--ink-2); }
 .next-hero-name { font-size: 15px; font-weight: 800; color: var(--gold-ink); }
 .next-hero-time { display: inline-flex; align-items: flex-start; gap: 5px; font-family: var(--app-display); font-size: 38px; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
 .next-hero-time span { font-family: var(--app-font); font-size: 14px; margin-top: 7px; color: var(--ink-2); }
-.next-hero-left { position: relative; font-size: 11.5px; color: var(--ink-2); }
+.next-hero-left { position: relative; font-size: 11.5px; color: var(--ink-2); margin-top: 4px; }
+
+/* ------------------------------------------------------------ reading screen */
+/* The mushaf is the screen: one slim bar, the page itself, a docked mini player. */
+
+@font-face {
+    font-family: 'Cairo App';
+    src: url('./fonts/cairo-arabic.woff2') format('woff2');
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+    font-family: 'Cairo App';
+    src: url('./fonts/cairo-latin.woff2') format('woff2');
+    font-weight: 400 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Uthmanic Hafs';
+    src: url('./fonts/uthmanic-hafs.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+}
+@font-face {
+    font-family: 'Amiri Quran Local';
+    src: url('./fonts/amiri-quran.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+.mushaf-body {
+    font-family: 'Uthmanic Hafs', 'Amiri Quran Local', 'Amiri Quran', 'Noto Naskh Arabic', serif;
+    font-size: 21px;
+    line-height: 2.15;
+    letter-spacing: 0;
+    word-spacing: 0;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures contextual;
+    font-feature-settings: 'liga' 1, 'calt' 1, 'mark' 1, 'mkmk' 1;
+    text-align: justify;
+    text-align-last: center;
+    text-justify: inter-word;
+    direction: rtl;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.quran-screen.is-reader {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 10px;
+    height: calc(100dvh - 136px - env(safe-area-inset-bottom, 0px));
+    min-height: 420px;
+}
+
+.reader-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 2px 0;
+    flex: none;
+}
+
+.reader-bar .round-btn { width: 34px; height: 34px; flex: none; color: var(--gold-ink); border: 1px solid var(--frame-line); background: var(--sheet-2); }
+
+.reader-title { flex: 1; display: grid; justify-items: center; gap: 1px; min-width: 0; }
+.reader-surah {
+    font-size: 16px;
+    font-weight: 800;
+    background: var(--title-metal);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.reader-page { font-size: 10.5px; color: var(--ink-2); }
+
+.reader-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 0 6px;
+}
+
+.quran-screen.is-reader .mushaf-page {
+    min-height: auto;
+    padding: 18px 14px 10px;
+    gap: 8px;
+}
+
+.reader-pager { display: flex; align-items: center; gap: 8px; padding: 8px 2px 4px; }
+.reader-pager .mushaf-btn { flex: 0 0 auto; font-size: 11.5px; padding: 8px 10px; }
+.reader-hint { flex: 1; text-align: center; font-size: 10px; color: var(--ink-3); }
+
+.reader-dock {
+    flex: none;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--frame-line);
+    background: color-mix(in srgb, var(--sheet) 94%, transparent);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+.dock-play {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 240, 200, 0.4);
+    background: linear-gradient(180deg, #f0d492, #c9a24a);
+    color: #1a1208;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+.dock-meta { display: grid; gap: 2px; min-width: 0; }
+.dock-name { font-size: 10.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock-track { display: block; }
+.dock-track .player-range { width: 100%; }
+.dock-time { font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; display: inline-flex; gap: 2px; }
+.dock-skip {
+    width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--sheet-2); color: var(--gold-ink); font: inherit; font-size: 15px; line-height: 1; cursor: pointer;
+}
+.reader-note { padding: 0 4px 6px; }
+.more-row.is-static { opacity: 0.9; }
+.more-row[disabled] { opacity: 0.7; }
+.quran-screen.is-reader { height: calc(100dvh - 144px - env(safe-area-inset-bottom, 0px)); }
+.quran-screen.is-reader .mushaf-page { min-height: 100%; }
+.quran-screen.is-reader .mushaf-body { font-size: 20.5px; line-height: 2.2; }
+html.is-reading .appbar { display: none; }
+
+/* The reader is laid out by flex, not by arithmetic on the viewport: the bar
+   keeps clear of the status bar, the dock sits above the tab bar, and nothing
+   can spill past either edge whatever insets the phone reports. */
+html.is-reading,
+html.is-reading body,
+html.is-reading #root { height: 100%; }
+html.is-reading body { overflow: hidden; }
+html.is-reading .app {
+    height: 100dvh;
+    padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+}
+html.is-reading .quran-screen.is-reader {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+}
+.quran-screen.is-reader .reader-scroll { padding-bottom: 18px; }
+html.is-reading .reader-bar {
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 2px 4px;
+    background: var(--page-solid);
+    position: relative;
+    z-index: 2;
+}
+
+/* The dock bar only drags while this surah is the one playing; before that it
+   shows the length it will play, greyed so it does not invite a drag. */
+.reader-dock .dock-track .player-range:disabled { opacity: .45; }
+.reader-dock .dock-track .player-range:disabled::-webkit-slider-thumb { opacity: 0; }
+
+/* Page turns live in the page footer as two quiet arrows, so no extra row of
+   buttons sits under the text. */
+.mushaf-foot { gap: 8px; }
+.foot-turn {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0 3px;
+}
+.foot-turn:disabled { opacity: .3; }
+.mushaf-foot-name { flex: 1; text-align: center; }
+
+/* The dock is three things only: play, what is playing, and the clock. */
+.reader-dock { grid-template-columns: auto 1fr auto; }
+
+/* An assistant answer comes back as light markdown; these lines keep it tidy. */
+.answer-text .answer-line { margin: 0 0 7px; }
+.answer-text .answer-line:last-child { margin-bottom: 0; }
+.answer-text .answer-line.is-bullet { position: relative; padding-inline-start: 15px; }
+.answer-text .answer-line.is-bullet::before {
+    content: '•';
+    position: absolute;
+    inset-inline-start: 2px;
+    color: var(--gold);
+}
+.answer-text strong { font-weight: 800; color: var(--gold-ink); }
+
+/* Screens share one frame: the last card fills the phone so short pages do not
+   end in a dead black strip, and long ones still scroll normally. */
+.screen { display: flex; flex-direction: column; }
+.screen > .sheet:last-of-type { flex: 1 1 auto; align-content: start; }
+.home-hero { display: block; text-decoration: none; }
+.hero-more {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--gold-ink);
+}
+.empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    text-align: center;
+    padding: 40px 18px 30px;
+    min-height: 58vh;
+    align-content: center;
+    color: var(--ink-2);
+}
+.empty-state > svg { color: var(--gold); }
+.empty-title { margin: 0; font-size: 16.5px; font-weight: 800; color: var(--ink); }
+.empty-sub { margin: 0; font-size: 13px; line-height: 1.75; max-width: 30ch; }
+.empty-state .btn { margin-top: 4px; }
+
+/* ------------------------------------------------------- home: what he needs */
+
+.continue-card {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 11px;
+    padding: 13px 14px 15px;
+    text-decoration: none;
+    color: var(--ink);
+    position: relative;
+    overflow: hidden;
+}
+.continue-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: var(--gold-soft, rgba(224, 178, 74, 0.14));
+    border: 1px solid var(--frame-line);
+}
+.continue-text { display: grid; gap: 1px; min-width: 0; }
+.continue-kicker { font-size: 10.5px; letter-spacing: .04em; color: var(--gold-ink); font-weight: 700; }
+.continue-title { font-size: 15.5px; font-weight: 800; }
+.continue-sub { font-size: 11.5px; color: var(--ink-2); }
+.continue-bar {
+    position: absolute;
+    inset-inline: 14px;
+    bottom: 7px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+.continue-bar > span { display: block; height: 100%; background: var(--metal, linear-gradient(90deg, #e0b24a, #f6e2a8)); }
+
+.adhkar-now {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 14px;
+    text-decoration: none;
+    color: var(--ink);
+}
+.adhkar-now-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--frame-line);
+    background: var(--gold-soft, rgba(224, 178, 74, 0.12));
+}
+.adhkar-now-text { display: grid; gap: 1px; }
+.adhkar-now-title { font-size: 14.5px; font-weight: 800; }
+.adhkar-now-sub { font-size: 11px; color: var(--ink-2); }
+
+.quick-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.quick-pill {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    padding: 11px 4px 9px;
+    border-radius: 15px;
+    border: 1px solid var(--frame-line);
+    background: var(--surface, var(--sheet-2));
+    color: var(--ink-2);
+    font-size: 10.5px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.quick-pill > svg { color: var(--gold-ink); }
+
+/* A short screen still fills the phone: the last card grows to the tabbar. */
+.app > .screen { min-height: calc(100dvh - 146px); }
+.app > .screen.is-reader { min-height: auto; }
+
+/* --------------------------------------------------- the sparse screens, filled */
+
+/* Tasbeeh: one big number, centred, controls in a single row. */
+.sheet.tasbeeh { align-content: center; gap: 15px; padding-bottom: 34px; }
+.sheet.tasbeeh .dhikr-card { min-height: 126px; }
+.sheet.tasbeeh .dhikr-card-text { font-size: 25px; line-height: 1.85; }
+.sheet.tasbeeh .tap-count { font-size: 52px; font-weight: 700; }
+.sheet.tasbeeh .tap-rounds { font-size: 12.5px; }
+.sheet.tasbeeh .round-row { justify-content: center; gap: 14px; padding-top: 8px; }
+
+/* Adhkar: each set shows the dhikr it starts with. */
+.cat-preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--ink-3);
+    margin-top: 1px;
+}
+.cat-row { padding-block: 12px; }
+
+/* Fasting: the card carries the day, the list carries the rest. */
+.fast-card { padding: 22px 18px; gap: 8px; }
+.fast-status { font-size: 21px; font-weight: 800; }
+.fast-line { font-size: 13.5px; line-height: 1.7; }
+.sheet .plain-list li { font-size: 13px; line-height: 1.8; }
+
+/* ---------------------------------------------------------------- stories */
+.story-list { display: grid; gap: 10px; }
+.story-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 14px;
+    appearance: none;
+    font: inherit;
+    color: var(--ink);
+    text-align: right;
+    cursor: pointer;
+}
+.story-item .si-text { display: grid; gap: 3px; flex: 1 1 auto; min-width: 0; }
+.story-item .si-name { font-family: var(--app-display); font-size: 16.5px; font-weight: 700; color: var(--ink); }
+.story-item .si-sub { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story-item .si-era {
+    font-size: 10.5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green-2);
+    white-space: nowrap;
+    flex: none;
+}
+.story-item svg { color: var(--metal); flex: none; }
+
+.story-read { padding-bottom: 18px; }
+.story-head { display: flex; align-items: flex-start; gap: 10px; padding: 8px 16px 8px; }
+.story-title { margin: 0; font-family: var(--app-display); font-size: 23px; line-height: 1.25; color: var(--ink); }
+.story-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--ink-3); }
+.story-meta { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 16px 12px; }
+.story-chip {
+    font-size: 10.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green-2);
+}
+.story-body { margin: 0 14px; padding: 18px 16px 20px; }
+.story-lead { margin: 0 0 4px; font-size: 14.5px; line-height: 1.95; font-weight: 600; color: var(--ink); text-align: right; }
+.story-h {
+    margin: 18px 0 6px;
+    font-family: var(--app-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--green-2);
+    text-align: right;
+}
+.story-p { margin: 0 0 12px; font-size: 15px; line-height: 2.05; color: var(--ink-2); text-align: right; }
+.story-verse {
+    margin: 10px 0 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--frame-line);
+    background: var(--green-soft);
+}
+.story-ayah {
+    margin: 0;
+    font-family: 'Uthmanic Hafs', 'Amiri Quran Local', var(--app-display);
+    font-size: 20px;
+    line-height: 2.15;
+    color: var(--ink);
+    text-align: right;
+}
+.story-ref { display: block; margin-top: 7px; font-size: 11px; font-style: normal; color: var(--green-2); }
+.story-note {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--green-soft);
+    font-size: 12.5px;
+    line-height: 1.9;
+    color: var(--ink-2);
+    text-align: right;
+}
+.story-diff { margin: 16px 0 4px; padding: 12px; border-radius: 14px; border: 1px dashed var(--frame-line); }
+.story-diff b { display: block; margin-bottom: 6px; font-size: 12.5px; color: var(--green-2); }
+.story-diff p { margin: 0; font-size: 13px; line-height: 1.95; color: var(--ink-2); text-align: right; }
+.story-source { margin: 14px 0 0; font-size: 11px; line-height: 1.85; color: var(--ink-3); text-align: right; }
+.story-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.story-btn {
+    appearance: none;
+    border: 1px solid var(--frame-line);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    text-decoration: none;
+    cursor: pointer;
+}
+.story-btn:active { background: var(--green-soft); }
+
+/* ------------------------------------------------------------ khatma · quiz · search */
+.khatma-hero { margin: 0 0 12px; padding: 18px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.khatma-ring {
+    --p: 0%;
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    flex: none;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2px;
+    background:
+        radial-gradient(closest-side, var(--sheet) 76%, transparent 77%),
+        conic-gradient(var(--metal) var(--p), var(--green-soft) 0);
+    border: 1px solid var(--frame-line);
+}
+.khatma-pct { font-family: var(--app-display); font-size: 21px; font-weight: 700; color: var(--ink); }
+.khatma-pct-sub { font-size: 10px; color: var(--ink-3); }
+.khatma-facts { display: flex; gap: 18px; flex-wrap: wrap; flex: 1 1 140px; }
+.khatma-facts > div { display: grid; gap: 2px; }
+.kf-num { font-family: var(--app-display); font-size: 18px; font-weight: 700; color: var(--green-2); }
+.kf-lab { font-size: 10.5px; color: var(--ink-3); }
+.khatma-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2.5px; margin-top: 10px; }
+.kg-cell {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    aspect-ratio: 1;
+    border-radius: 2.5px;
+    background: rgba(224, 178, 74, 0.24);
+    box-shadow: inset 0 0 0 1px rgba(224, 178, 74, 0.28);
+    cursor: pointer;
+}
+.app[data-theme='light'] .kg-cell { background: rgba(140, 104, 30, 0.18); box-shadow: inset 0 0 0 1px rgba(140, 104, 30, 0.22); }
+.kg-cell.is-done { background: var(--metal); }
+.kg-cell.is-here { box-shadow: 0 0 0 1.5px var(--green-2) inset; }
+.khatma-actions { display: grid; gap: 10px; margin-top: 4px; }
+.khatma-actions .btn { width: 100%; }
+
+.quiz-bar { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); padding: 0 4px; }
+.quiz-q { margin: 0 0 12px; font-family: var(--app-display); font-size: 17px; line-height: 1.6; color: var(--ink); text-align: right; }
+.quiz-opts { display: grid; gap: 8px; margin-bottom: 10px; }
+.quiz-opt {
+    appearance: none;
+    font: inherit;
+    font-size: 14px;
+    text-align: right;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--frame-line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+.quiz-opt.is-right { border-color: var(--metal); background: var(--green-soft); color: var(--green-2); font-weight: 700; }
+.quiz-opt.is-wrong { border-color: #a4483c; background: rgba(164, 72, 60, 0.16); color: var(--ink); }
+.quiz-opt:disabled { cursor: default; }
+
+.search-box { display: flex; }
+.search-input {
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--frame-line);
+    background: var(--sheet-2);
+    color: var(--ink);
+}
+.search-input::placeholder { color: var(--ink-3); }
+.search-input:focus { outline: none; border-color: var(--metal); }
+.quran-line { font-family: 'Uthmanic Hafs', 'Amiri Quran Local', var(--app-display); font-size: 18px; line-height: 2.1; }
+
+/* -------------------------------------------------------------- reminders */
+.rem-list { display: grid; gap: 8px; }
+.rem-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--frame-line);
+    background: var(--green-soft);
+}
+.rem-text { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.rem-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.rem-body {
+    font-size: 11px;
+    color: var(--ink-3);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.rem-time {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--frame-line);
+    background: var(--sheet);
+    color: var(--ink);
+    flex: none;
+    width: 104px;
+    text-align: center;
+    direction: ltr;
+}
+.rem-row .mini-switch { appearance: none; border: 0; cursor: pointer; flex: none; }

@@ -1,10 +1,45 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { FavoritesApi } from './favorites';
 import { TextField } from '@instinct/files';
 import { searchCorpus, directAyah, type Hit, type SearchResult } from './search';
 import { tafsirAt, loadTafsir } from './corpus';
 import { DEFAULT_WORKER, askWorker, type GeminiSource } from './gemini';
 import { surahName } from './corpus';
+
+
+/** The worker answers in light markdown; show it as lines instead of raw asterisks. */
+function inlineParts(text: string): ReactNode[] {
+    return text
+        .split(/(\*\*[^*]+\*\*)/g)
+        .filter(Boolean)
+        .map((part, index) =>
+            part.startsWith('**') && part.endsWith('**') ? (
+                <strong key={index}>{part.slice(2, -2)}</strong>
+            ) : (
+                <Fragment key={index}>{part}</Fragment>
+            ),
+        );
+}
+
+function AnswerText({ text }: { text: string }) {
+    const lines = text.replace(/\r/g, '').split('\n');
+    return (
+        <div className="answer-text">
+            {lines.map((line, index) => {
+                const trimmed = line.trim();
+                if (!trimmed) return null;
+                const isBullet = /^([-*•]|\d+[.)])\s+/.test(trimmed);
+                const body = trimmed.replace(/^([-*•]|\d+[.)])\s+/, '').replace(/^#+\s*/, '');
+                return (
+                    <p key={index} className={isBullet ? 'answer-line is-bullet' : 'answer-line'}>
+                        {inlineParts(body)}
+                    </p>
+                );
+            })}
+        </div>
+    );
+}
 
 const SUGGESTIONS = [
     'إيه حكم صلاة الجماعة؟',
@@ -161,7 +196,7 @@ export function AskPanel({ fav }: { fav: FavoritesApi }) {
                 {answer ? (
                     <article className="answer-card">
                         <p className="answer-label">الإجابة</p>
-                        <p className="answer-text">{answer}</p>
+                        <AnswerText text={answer} />
                         <p className="src-note">
                             الموديل: <bdi>{answerModel}</bdi> · راجع المصادر المرقمة؛ الإجابة آلية وممكن تغلط.
                         </p>
@@ -215,7 +250,7 @@ export function AskPanel({ fav }: { fav: FavoritesApi }) {
 
                 <p className="note">
                     البحث بيشتغل على الجهاز من غير نت: <bdi>{total ? total.toLocaleString('en-US') : '١٠٠٠٠+'}</bdi> نص من تفسير
-                    الميسر (٦٢٣٦ آية) وصحيح البخاري وصحيح مسلم ورياض الصالحين والأربعين النووية. الإجابة المولّدة اختيارية. لو اخترتها، سؤالك والمصادر بيروحوا لخدمة Gemini أو عنوان الخادم اللي اخترته في الإعدادات. مفتاح Gemini بيتخزن على الجهاز وبيتستخدم مع Google فقط.
+                    الميسر (٦٢٣٦ آية) وصحيح البخاري وصحيح مسلم ورياض الصالحين والأربعين النووية. الإجابة المولّدة بتيجي من خدمة واسلاماه الأونلاين: سؤالك والنصوص اللي فوق بس اللي بيتبعتوا، ومفيش أي حاجة تانية بتخرج من الموبايل. لو النت قطع، البحث في المصادر بيفضل شغال.
                 </p>
             </section>
         </div>

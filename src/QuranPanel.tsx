@@ -22,7 +22,8 @@ import {
 } from './quranAudio';
 import { loadTafsir } from './corpus';
 import { PAGE_JUZ } from './data/pageJuz';
-import { isBundled } from './bundledAudio';
+import { bundledSeconds, isBundled } from './bundledAudio';
+import { surahSeconds } from './data/surahSeconds';
 import { tafsirAt } from './corpus';
 import { CloseIcon, PlayIcon } from './icons';
 
@@ -43,6 +44,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
     const [page, setPage, pageSaved] = useStored<number>('deen.quran.page.v1', 1);
     const [player, setPlayer] = useState<PlayerState>(snapshot());
     const [index, setIndex] = useState(false);
+    const [more, setMore] = useState(false);
     const reading = useRef<HTMLDivElement|null>(null);
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState<{ surah: number; ayah: number } | null>(null);
@@ -51,6 +53,12 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
     const [dl, setDl] = useState<Record<number, number>>({});
     const [audioNote, setAudioNote] = useState('');
     const touchX = useRef<number | null>(null);
+
+    useEffect(() => {
+        // The reading screen hides the global bar so the page gets the whole screen.
+        document.documentElement.classList.add('is-reading');
+        return () => document.documentElement.classList.remove('is-reading');
+    }, []);
 
     useEffect(() => {
         ensureQuranFont();
@@ -79,7 +87,13 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
     const here = surahsHere[0] ?? 1;
     const hereSurah = SURAHS.find((entry) => entry.n === here);
     const playingHere = player.surah === here && player.playing;
-    const progress = player.duration > 0 ? (player.position / player.duration) * 100 : 0;
+    // The length is known before playback starts (bundled files carry their own
+    // exact length, the streamed ones come from the table), so the clock never
+    // sits at 0:00 and the bar can be dragged straight away.
+    const knownTotal = isBundled(here) ? bundledSeconds(here) : surahSeconds(here);
+    const totalSeconds = player.surah === here && player.duration > 0 ? player.duration : knownTotal;
+    const elapsed = player.surah === here ? Math.min(player.position, totalSeconds || player.position) : 0;
+    const progress = totalSeconds > 0 ? (elapsed / totalSeconds) * 100 : 0;
 
     const go = (next: number) => {
         if (!pageSaved.ready) return;
@@ -89,12 +103,6 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
     const jumpToSurah = (surah: number) => {
         go(surahPage(surah));
         setIndex(false);
-    };
-
-    const moveSurah = (delta: number) => {
-        const next = Math.min(114, Math.max(1, here + delta));
-        go(surahPage(next));
-        if (player.surah > 0) void play(next, RECITER);
     };
 
     const onTouchStart = (event: React.TouchEvent) => {
@@ -133,203 +141,187 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
     };
 
     return (
-        <div className="screen quran-screen">
-            <header className="screen-head is-tight">
-                <h2 className="screen-title">القرآن الكريم</h2>
-                <p className="screen-sub">
-                    {hereSurah ? `سورة ${hereSurah.name}` : 'المصحف'} · صفحة <bdi>{arabicDigits(page)}</bdi> من <bdi>{arabicDigits(PAGE_COUNT)}</bdi>
-                </p>
+        <div className="screen quran-screen is-reader">
+            <header className="reader-bar">
+                <button type="button" className="round-btn" aria-label="فهرس السور" onClick={() => setIndex(true)}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    </svg>
+                </button>
+                <div className="reader-title">
+                    <span className="reader-surah">{hereSurah ? `سورة ${hereSurah.name}` : 'المصحف'}</span>
+                    <span className="reader-page">
+                        صفحة <bdi>{arabicDigits(page)}</bdi> من <bdi>{arabicDigits(PAGE_COUNT)}</bdi> · الجزء <bdi>{arabicDigits(JUZ_OF_PAGE(page))}</bdi>
+                    </span>
+                </div>
+                <button type="button" className="round-btn" aria-label="خيارات القراءة" onClick={() => setMore(true)}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <circle cx="6" cy="12" r="1.7" fill="currentColor" />
+                        <circle cx="12" cy="12" r="1.7" fill="currentColor" />
+                        <circle cx="18" cy="12" r="1.7" fill="currentColor" />
+                    </svg>
+                </button>
             </header>
 
-            <section className="sheet is-plain">
-                <div className="quran-shortcuts frame">
-                    <button type="button" className="btn" onClick={() => reading.current?.scrollIntoView({block:'start'})}>بدء القراءة</button>
-                    <button type="button" className="mushaf-btn" onClick={() => { if (items[0]) setOpen({surah:items[0].surah,ayah:items[0].ayah}); }}>تفسير القرآن</button>
-                    <button type="button" className="mushaf-btn" onClick={() => document.querySelector('.player')?.scrollIntoView({block:'start'})}>القراءة الصوتية</button>
-                    <button type="button" className="mushaf-btn" onClick={() => setIndex(true)}>الانتقال إلى السورة</button>
-                </div>
-                <div className="player">
-                    <div className="player-row">
+            <div className="reader-scroll" ref={reading} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+                <div className="mushaf-page" role="group" aria-label={`صفحة ${page} من المصحف`}>
+                    <div className="mushaf-body">
+                        {items.map((entry) => {
+                            const surah = SURAHS.find((item) => item.n === entry.surah);
+                            const view = surah ? surahView(surah) : null;
+                            return (
+                                <React.Fragment key={`${entry.surah}:${entry.ayah}`}>
+                                    {entry.startOfSurah ? (
+                                        <>
+                                            <span className="mushaf-banner">
+                                                <span className="mushaf-banner-inner">{surah ? `سورة ${surah.name}` : ''}</span>
+                                            </span>
+                                            {view?.basmala ? <span className="mushaf-basmala">{BASMALA}</span> : null}
+                                        </>
+                                    ) : null}
+                                    <span
+                                        className="mushaf-ayah"
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => setOpen({ surah: entry.surah, ayah: entry.ayah })}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter' || event.key === ' ') setOpen({ surah: entry.surah, ayah: entry.ayah });
+                                        }}
+                                    >
+                                        {entry.text}
+                                        <span className="mushaf-num" aria-hidden="true">
+                                            {arabicDigits(entry.ayah)}
+                                        </span>
+                                    </span>
+                                </React.Fragment>
+                            );
+                        })}
+                    </div>
+                    <div className="mushaf-foot">
                         <button
                             type="button"
-                            className="player-btn"
-                            aria-label={playingHere ? 'وقف التلاوة' : `شغّل سورة ${hereSurah?.name ?? ''}`}
-                            onClick={() => toggle(here, RECITER)}
+                            className="foot-turn"
+                            aria-label="الصفحة السابقة"
+                            onClick={() => go(page - 1)}
+                            disabled={page <= 1}
                         >
-                            <PlayIcon playing={playingHere} size={22} />
+                            ›
                         </button>
-                        <div className="player-meta">
-                            <span className="player-name">سورة {hereSurah?.name ?? ''}</span>
-                            <span className="player-status">
-                                {player.surah !== here
-                                    ? 'مشغّلة بالكامل · مشاري العفاسي'
-                                    : player.loading
-                                      ? 'بيحمّل…'
-                                      : player.error
-                                        ? player.error
-                                        : player.playing
-                                          ? 'بيتلا دلوقتي · مشاري العفاسي'
-                                          : player.position > 0
-                                            ? 'واقفة · اضغط تكمّل'
-                                            : 'سورة كاملة · مشاري العفاسي'}
-                            </span>
-                        </div>
-                        <div className="player-side">
-                            <button type="button" className="player-mini" aria-label="السورة السابقة" onClick={() => moveSurah(-1)}>
-                                ‹
-                            </button>
-                            <button type="button" className="player-mini" aria-label="السورة التالية" onClick={() => moveSurah(1)}>
-                                ›
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="player-track">
-                        <span className="player-time is-elapsed" dir="ltr">
-                            <bdi>{formatTime(player.surah === here ? player.position : 0)}</bdi>
-                            <span className="player-sep">/</span>
-                            <bdi>{formatTime(player.surah === here ? player.duration : 0)}</bdi>
+                        <span className="mushaf-foot-name">{hereSurah ? `سورة ${hereSurah.name}` : ''}</span>
+                        <span className="mushaf-foot-page">
+                            <bdi>{arabicDigits(page)}</bdi>
                         </span>
+                        <button
+                            type="button"
+                            className="foot-turn"
+                            aria-label="الصفحة التالية"
+                            onClick={() => go(page + 1)}
+                            disabled={page >= PAGE_COUNT}
+                        >
+                            ‹
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div className="reader-dock">
+                <button
+                    type="button"
+                    className="dock-play"
+                    aria-label={playingHere ? 'وقف التلاوة' : `شغّل سورة ${hereSurah?.name ?? ''}`}
+                    onClick={() => toggle(here, RECITER)}
+                >
+                    <PlayIcon playing={playingHere} size={20} />
+                </button>
+                <div className="dock-meta">
+                    <span className="dock-name">
+                        {player.surah === here && player.error
+                            ? player.error
+                            : playingHere
+                              ? 'بيتلا دلوقتي · العفاسي'
+                              : isBundled(here)
+                                ? 'العفاسي · الصوت جوه التطبيق'
+                                : saved.includes(here)
+                                  ? 'العفاسي · محفوظة على الموبايل'
+                                  : 'العفاسي · السورة كاملة'}
+                    </span>
+                    <span className="dock-track">
                         <input
                             className="player-range"
                             type="range"
                             min={0}
-                            max={Math.max(1, Math.floor(player.duration))}
-                            value={Math.floor(player.surah === here ? player.position : 0)}
+                            max={Math.max(1, Math.floor(totalSeconds || 0))}
+                            value={Math.floor(elapsed)}
                             aria-label="موضع التلاوة"
+                            disabled={player.surah !== here}
                             onChange={(event) => {
                                 if (player.surah === here) seek(Number(event.target.value));
                             }}
                             style={{ ['--progress' as string]: `${player.surah === here ? progress : 0}%` }}
                         />
-                    </div>
-                    <p className="player-hint">الوقت المنقضي من إجمالي السورة</p>
-
-                    <div className="player-extra">
-                        <button
-                            type="button"
-                            className={`chip${player.repeat ? ' is-on' : ''}`}
-                            aria-pressed={player.repeat}
-                            onClick={() => setRepeat(!player.repeat)}
-                        >
-                            تكرار
-                        </button>
-                        {[0.75, 1, 1.25, 1.5].map((rate) => (
-                            <button
-                                key={rate}
-                                type="button"
-                                className={`chip${player.rate === rate ? ' is-on' : ''}`}
-                                aria-pressed={player.rate === rate}
-                                onClick={() => setRate(rate)}
-                            >
-                                <bdi>{rate}×</bdi>
-                            </button>
-                        ))}
-                        {isBundled(here) ? (
-                            <span className="chip is-done">✓ صوتها مع التطبيق</span>
-                        ) : (
-                            <button
-                                type="button"
-                                className={`chip${saved.includes(here) ? ' is-done' : ''}`}
-                                disabled={Boolean(dl[here])}
-                                onClick={() => void changeDownload(here)}
-                            >
-                                {saved.includes(here)
-                                    ? '✓ محفوظة · امسح'
-                                    : dl[here]
-                                      ? `بيحمّل ${arabicDigits(dl[here])}%`
-                                      : 'حمّل السورة'}
-                            </button>
-                        )}
-                    </div>
-                </div>
-
-                {audioNote && !index ? <p role="status" className="note">{audioNote}</p> : null}
-                <div className="mushaf" ref={reading}>
-                    <button
-                        type="button"
-                        className="mushaf-edge is-next"
-                        aria-label="الصفحة اللي بعدها"
-                        onClick={() => go(page + 1)}
-                    />
-                    <div
-                        className="mushaf-page"
-                        onTouchStart={onTouchStart}
-                        onTouchEnd={onTouchEnd}
-                        role="group"
-                        aria-label={`صفحة ${page} من المصحف`}
-                    >
-                        <div className="mushaf-body">
-                            {items.map((entry) => {
-                                const surah = SURAHS.find((item) => item.n === entry.surah);
-                                const view = surah ? surahView(surah) : null;
-                                return (
-                                    <React.Fragment key={`${entry.surah}:${entry.ayah}`}>
-                                        {entry.startOfSurah ? (
-                                            <>
-                                                <span className="mushaf-banner">
-                                                    <span className="mushaf-banner-inner">
-                                                        سورة {surah?.name}
-                                                    </span>
-                                                </span>
-                                                {view?.basmala ? <span className="mushaf-basmala">{BASMALA}</span> : null}
-                                            </>
-                                        ) : null}
-                                        <span
-                                            className="mushaf-ayah"
-                                            role="button"
-                                            tabIndex={0}
-                                            onClick={() => setOpen({ surah: entry.surah, ayah: entry.ayah })}
-                                            onKeyDown={(event) => {
-                                                if (event.key === 'Enter' || event.key === ' ') setOpen({ surah: entry.surah, ayah: entry.ayah });
-                                            }}
-                                        >
-                                            {entry.text}
-                                            <span className="mushaf-num" aria-hidden="true">
-                                                {arabicDigits(entry.ayah)}
-                                            </span>
-                                        </span>
-                                    </React.Fragment>
-                                );
-                            })}
-                        </div>
-                        <div className="mushaf-foot">
-                            <span className="mushaf-foot-name">
-                                {surahsHere.map((n) => `سورة ${SURAHS.find((entry) => entry.n === n)?.name ?? ''}`).join(' · ')}
-                            </span>
-                            <span className="mushaf-foot-page">
-                                <bdi>{arabicDigits(page)}</bdi>
-                            </span>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        className="mushaf-edge is-prev"
-                        aria-label="الصفحة اللي قبلها"
-                        onClick={() => go(page - 1)}
-                    />
-                </div>
-
-                <div className="mushaf-nav">
-                    <button type="button" className="mushaf-btn" onClick={() => go(page - 1)} disabled={page <= 1}>
-                        السابقة
-                    </button>
-                    <span className="mushaf-count">
-                        الجزء <bdi>{arabicDigits(JUZ_OF_PAGE(page))}</bdi>
                     </span>
-                    <button type="button" className="mushaf-btn" onClick={() => setIndex(true)}>
-                        فهرس السور
-                    </button>
-                    <button type="button" className="mushaf-btn" onClick={() => go(page + 1)} disabled={page >= PAGE_COUNT}>
-                        التالية
-                    </button>
                 </div>
+                <span className="dock-time" dir="ltr">
+                    <bdi>{formatTime(elapsed)}</bdi>
+                    <span>/</span>
+                    <bdi>{formatTime(totalSeconds)}</bdi>
+                </span>
+            </div>
 
-                <p className="note">
-                    دوس على أي آية تشوف تفسيرها. النص من مصحف المدينة بخط عثماني (api.alquran.cloud)، والتلاوة بصوت مشاري راشد
-                    العفاسي سورة كاملة من mp3quran.net، دوس «حمّل» عشان تحفظ السورة على الموبايل وتشغّلها بعدها من غير نت.
+            {audioNote ? (
+                <p role="status" className="note reader-note">
+                    {audioNote}
                 </p>
-            </section>
+            ) : null}
+
+            {more ? (
+                <div className="sheet-layer" role="dialog" aria-label="خيارات القراءة">
+                    <div className="sheet-card">
+                        <div className="sheet-head">
+                            <span className="sheet-title">خيارات القراءة</span>
+                            <button type="button" className="round-btn dark" onClick={() => setMore(false)} aria-label="إغلاق">
+                                <CloseIcon size={18} />
+                            </button>
+                        </div>
+                        <div className="more-list">
+                            <button type="button" className="more-row" onClick={() => { setMore(false); setIndex(true); }}>
+                                <span className="more-text"><span className="more-title">الانتقال إلى سورة</span><span className="more-sub">فهرس السور الـ ١١٤</span></span>
+                            </button>
+                            <button type="button" className="more-row" onClick={() => { setMore(false); if (items[0]) setOpen({ surah: items[0].surah, ayah: items[0].ayah }); }}>
+                                <span className="more-text"><span className="more-title">تفسير هذه الصفحة</span><span className="more-sub">تفسير الميسر لكل آية</span></span>
+                            </button>
+                            <button type="button" className="more-row" onClick={() => { setMore(false); setOpen(null); }}>
+                                <span className="more-text"><span className="more-title">إغلاق التفسير</span><span className="more-sub">رجوع للنص بس</span></span>
+                            </button>
+                            {isBundled(here) ? (
+                                <span className="more-row is-static">
+                                    <span className="more-text"><span className="more-title">الصوت</span><span className="more-sub">محفوظ مع التطبيق، بيشتغل من غير نت</span></span>
+                                </span>
+                            ) : (
+                                <button type="button" className="more-row" onClick={() => void changeDownload(here)} disabled={Boolean(dl[here])}>
+                                    <span className="more-text">
+                                        <span className="more-title">{saved.includes(here) ? 'امسح التحميل' : 'حمّل الصوت'}</span>
+                                        <span className="more-sub">
+                                            {dl[here] ? `بيحمّل ${arabicDigits(dl[here])}%` : saved.includes(here) ? 'يمسح الملف من الموبايل' : 'ينزل السورة وتشتغل أوفلاين بعد كدا'}
+                                        </span>
+                                    </span>
+                                </button>
+                            )}
+                        </div>
+                        <div className="chips-row">
+                            <button type="button" className={`chip${player.repeat ? ' is-on' : ''}`} aria-pressed={player.repeat} onClick={() => setRepeat(!player.repeat)}>
+                                تكرار
+                            </button>
+                            {[0.75, 1, 1.25, 1.5].map((rate) => (
+                                <button key={rate} type="button" className={`chip${player.rate === rate ? ' is-on' : ''}`} aria-pressed={player.rate === rate} onClick={() => setRate(rate)}>
+                                    <bdi>{rate}×</bdi>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            ) : null}
 
             {index ? (
                 <div className="sheet-layer" role="dialog" aria-label="فهرس السور">

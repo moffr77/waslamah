@@ -6,12 +6,15 @@ import { QuranPanel } from './QuranPanel';
 import { AskPanel } from './AskPanel';
 import { HadithPanel } from './HadithPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { KhatmaScreen, QuizScreen, SahabaScreen, SearchScreen } from './MorePanels';
 import { useFavorites } from './favorites';
 import {
     AboutScreen,
     ArticlesScreen,
     FavoritesScreen,
-    HomeCards,
+    AdhkarNow,
+    ContinueReading,
+    QuickRow,
     MoreScreen,
     QuotesScreen,
     ReminderScreen,
@@ -23,6 +26,10 @@ import {
 import { placeFromFix, useDeviceLocation, type LocProps, type Place } from './location';
 import { buildSchedule, publishSchedule } from './schedule';
 import { useStored } from './storage';
+import { publishReminders } from './reminders';
+
+// The APK polls window.waslamahReminders(); define it as soon as the bundle loads.
+publishReminders();
 import { MapStrip, MosqueScene, MosqueSkyline, PatternBackdrop } from './art';
 import { BellIcon, Chevron, CloseIcon, PrayerGlyph, TabIcon, TileGlyph, type TabName } from './icons';
 import { hijriLabel, hijriOf } from './hijri';
@@ -388,10 +395,6 @@ function HomePanel({
                 </section>
             ) : null}
 
-            <HomeCards />
-
-            <RotatingAyah onOpen={navigate} />
-
             <NavLink to="/prayers" className="frame next-hero">
                 <span className="next-hero-art" aria-hidden="true">
                     <MosqueSkyline />
@@ -402,8 +405,17 @@ function HomePanel({
                     <bdi>{clock.time}</bdi>
                     <span>{clock.suffix}</span>
                 </span>
-                <span className="next-hero-left">باقي {arabicClock(next.at.getTime() - now.getTime())} · عرض باقي الأوقات</span>
+                <span className="next-hero-left">باقي {arabicClock(next.at.getTime() - now.getTime())} · اضغط للمواقيت كلها</span>
             </NavLink>
+
+            <ContinueReading />
+
+            <AdhkarNow />
+
+            <QuickRow />
+
+            <RotatingAyah onOpen={navigate} />
+
         </div>
     );
 }
@@ -650,6 +662,9 @@ function AdhkarPanel({ city }: { city: City }) {
                                     </span>
                                     <span className="cat-body">
                                         <span className="cat-title">{set.name}</span>
+                                        <span className="cat-preview">
+                                            {set.items[0] ? `${set.items[0].text.slice(0, 78)}…` : ''}
+                                        </span>
                                         <span className="cat-sub">
                                             قراءة النهاردة <bdi>{done}</bdi> من <bdi>{total}</bdi>
                                         </span>
@@ -696,7 +711,7 @@ function TasbeehPanel() {
     return (
         <div className="screen">
             <ScreenHead title="التسبيح" subtitle="عدّاد بيحفظ عدده" />
-            <section className="sheet">
+            <section className="sheet tasbeeh">
                 <div className="dhikr-card">
                     <p className="dhikr-card-text">{PHRASES[phrase]}</p>
                 </div>
@@ -1115,7 +1130,12 @@ export default function App() {
     }, [place.lat, place.lng, place.source]);
 
     useEffect(() => {
-        publishSchedule(buildSchedule(place, method, asrHanafi, new Date(), 7, { sound: adhanSound, prayers: reminders }));
+        publishSchedule(
+            buildSchedule(place, method, asrHanafi, new Date(), 7, {
+                sound: adhanSound === 'silent' ? 'none' : adhanSound,
+                prayers: reminders,
+            }),
+        );
     }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, todayKey, adhanSound, reminders]);
 
     const storageNote = [locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, themeSaved.message, reminderSaved.message]
@@ -1179,6 +1199,10 @@ export default function App() {
                 <Route path="/favorites" element={<FavoritesScreen fav={favorites} />} />
                 <Route path="/articles" element={<ArticlesScreen fav={favorites} />} />
                 <Route path="/stories" element={<StoriesScreen />} />
+                <Route path="/sahaba" element={<SahabaScreen />} />
+                <Route path="/khatma" element={<KhatmaScreen />} />
+                <Route path="/quiz" element={<QuizScreen />} />
+                <Route path="/search" element={<SearchScreen />} />
                 <Route path="/quotes" element={<QuotesScreen fav={favorites} />} />
                 <Route path="/reminder" element={<ReminderScreen />} />
                 <Route path="/share" element={<ShareScreen />} />

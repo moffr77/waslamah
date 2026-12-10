@@ -2,7 +2,7 @@
 // phone in IndexedDB, so after the first play a surah works with no network.
 // Playback is a single audio element for the whole surah: no per-ayah tracks.
 
-import { isBundled, bundledUrl } from './bundledAudio';
+import { bundledSeconds, isBundled, bundledUrl } from './bundledAudio';
 import { QURAN_FONT_B64, QURAN_FONT_FAMILY } from './fonts';
 
 export type Reciter = { id: string; name: string; host: string; folder: string };
@@ -71,7 +71,13 @@ function element(): HTMLAudioElement {
     node.addEventListener('pause', () => emit({ playing: false }));
     node.addEventListener('waiting', () => emit({ loading: true }));
     node.addEventListener('canplay', () => emit({ loading: false }));
-    node.addEventListener('loadedmetadata', () => emit({ duration: Number.isFinite(node.duration) ? node.duration : 0 }));
+    const syncDuration = () => {
+        if (Number.isFinite(node.duration) && node.duration > 0) emit({ duration: node.duration });
+    };
+    node.addEventListener('loadedmetadata', syncDuration);
+    node.addEventListener('durationchange', syncDuration);
+    node.addEventListener('loadeddata', syncDuration);
+    node.addEventListener('canplaythrough', syncDuration);
     node.addEventListener('timeupdate', () => emit({ position: node.currentTime }));
     node.addEventListener('ended', () => {
         if (state.repeat) {
@@ -231,7 +237,21 @@ export async function play(surah: number, reciter: Reciter = RECITER): Promise<v
     currentUrl = offline ?? surahUrl(surah, reciter);
     node.src = currentUrl;
     node.playbackRate = state.rate;
-    emit({ surah, error: '', loading: true, position: 0, duration: 0, cached: Boolean(offline) });
+    const known = isBundled(surah) ? bundledSeconds(surah) : 0;
+    emit({ surah, error: '', loading: true, position: 0, duration: known, cached: Boolean(offline) });
+    // Some WebViews never report a duration until well after playback starts, so
+    // ask the element for it for a while and keep the bundled length meanwhile.
+    let tries = 0;
+    const poll = window.setInterval(() => {
+        tries += 1;
+        const value = node.duration;
+        if (Number.isFinite(value) && value > 0) {
+            emit({ duration: value });
+            window.clearInterval(poll);
+        } else if (tries > 40) {
+            window.clearInterval(poll);
+        }
+    }, 500);
     try {
         await node.play();
     } catch {
@@ -291,6 +311,14 @@ let fontInjected = false;
 
 /** Add the bundled Quran face once, as a data URI so no file has to load. */
 export function ensureQuranFont() {
+    // The bundle ships the font as a real file with a static @font-face, so this
+    // only adds the embedded copy when that file did not load (for example when
+    // the app is opened from a single HTML file with no assets beside it).
+    try {
+        if (document.fonts && document.fonts.check('16px "Uthmanic Hafs"')) return;
+    } catch {
+        // Older engines without the Font Loading API fall through to the embed.
+    }
     if (fontInjected || typeof document === 'undefined') return;
     fontInjected = true;
     const style = document.createElement('style');

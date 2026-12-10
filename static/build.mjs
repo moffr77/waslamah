@@ -74,3 +74,5 @@ if (skipped.length) {
     console.log('  curl -L -o static/adhan.mp3 https://server8.mp3quran.net/adhan/1.mp3');
     console.log('  then put surahs 001 and 093-114 (mono 40 kbps) in static/audio/');
 }
+
+cpSync(path.join(here, 'fonts'), path.join(out, 'fonts'), { recursive: true });
