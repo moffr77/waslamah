@@ -6,7 +6,7 @@
 //   node static/build.mjs
 //
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -53,6 +53,24 @@ writeFileSync(
 );
 console.log('bundle written to', out);
 
-copyFileSync(path.join(here, 'adhan.mp3'), path.join(out, 'adhan.mp3'));
-
-cpSync(path.join(here, 'audio'), path.join(out, 'audio'), { recursive: true });
+// The adhan sample and the short-surah folder are not in this repository (see
+// README, Audio). Copy them when they are there and say plainly what was skipped.
+const adhan = path.join(here, 'adhan.mp3');
+const audio = path.join(here, 'audio');
+const skipped = [];
+if (existsSync(adhan)) {
+    copyFileSync(adhan, path.join(out, 'adhan.mp3'));
+} else {
+    skipped.push('static/adhan.mp3');
+}
+if (existsSync(audio)) {
+    cpSync(audio, path.join(out, 'audio'), { recursive: true });
+} else {
+    skipped.push('static/audio/');
+}
+if (skipped.length) {
+    console.log('skipped audio, not in this repository: ' + skipped.join(', '));
+    console.log('the app builds and runs without it. To bundle audio, fetch it first:');
+    console.log('  curl -L -o static/adhan.mp3 https://server8.mp3quran.net/adhan/1.mp3');
+    console.log('  then put surahs 001 and 093-114 (mono 40 kbps) in static/audio/');
+}
