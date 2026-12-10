@@ -17,6 +17,9 @@ curl -L -o static/adhan.mp3 https://server8.mp3quran.net/adhan/1.mp3
 # then surahs 001 and 093-114, re-encoded to mono 40 kbps, into static/audio/
 ```
 
+البناء بيشتغل من غير الصوت كمان: لو `static/adhan.mp3` أو `static/audio/` مش موجودين، السكربت بيتخطاهم ويطبع سطر بيقول كده، ويخلص بنجاح مع `static/dist` كامل بدون صوت.
+The build also works without the audio: if `static/adhan.mp3` or `static/audio/` is missing, the script skips it, prints one line saying so, and finishes successfully with a complete `static/dist` minus the audio.
+
 لو مش عايز صوت جوه التطبيق، شيل السطور بتاعت الصوت من `static/build.mjs`.
 If you do not want bundled audio, remove the audio lines from `static/build.mjs`.
 
