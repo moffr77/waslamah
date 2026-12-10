@@ -1,0 +1,118 @@
+import { useEffect, useMemo, useState } from 'react';
+import { TextField } from '@instinct/files';
+import { loadSearchIndex } from './search';
+import { normalizeAr } from './search';
+import type { HadithBook } from './corpus';
+
+const PAGE = 40;
+
+export function HadithPanel() {
+    const [books, setBooks] = useState<HadithBook[] | null>(null);
+    const [norm, setNorm] = useState<Map<string, string[]> | null>(null);
+    const [stage, setStage] = useState('بنحمّل الأحاديث…');
+    const [bookId, setBookId] = useState('all');
+    const [query, setQuery] = useState('');
+    const [shown, setShown] = useState(PAGE);
+    const [open, setOpen] = useState<string | null>(null);
+
+    useEffect(() => {
+        let live = true;
+        void loadSearchIndex(setStage).then((index) => {
+            if (!live) return;
+            setBooks(index.books);
+            setNorm(index.hadithNorm);
+            setStage('');
+        });
+        return () => {
+            live = false;
+        };
+    }, []);
+
+    const rows = useMemo(() => {
+        if (!books || !norm) return [];
+        const terms = normalizeAr(query).split(' ').filter((word) => word.length >= 3);
+        const out: { book: string; id: string; n: number; text: string; grade?: string }[] = [];
+        for (const book of books) {
+            if (bookId !== 'all' && book.id !== bookId) continue;
+            const list = norm.get(book.id) ?? [];
+            for (let index = 0; index < book.items.length; index += 1) {
+                if (terms.length > 0 && !terms.every((term) => list[index]?.includes(term))) continue;
+                const item = book.items[index];
+                if (!item.text.trim()) continue;
+                out.push({ book: book.name, id: `${book.id}-${item.n}`, n: item.n, text: item.text, grade: item.grade });
+
+            }
+        }
+        return out;
+    }, [books, norm, bookId, query]);
+
+    return (
+        <div className="screen">
+            <header className="screen-head">
+                <h2 className="screen-title">الحديث</h2>
+                <p className="screen-sub">
+                    {books ? `${books.map((book) => book.items.filter((item) => item.text.trim()).length).reduce((a, b) => a + b, 0)} حديث` : 'بيحمّل…'} — البخاري ومسلم ورياض الصالحين والأربعون النووية بالنص الكامل
+                </p>
+            </header>
+
+            <section className="sheet">
+                {stage ? <p className="note is-live">{stage}</p> : null}
+
+                <div className="chips-row">
+                    <button type="button" className={`chip${bookId === 'all' ? ' is-on' : ''}`} onClick={() => { setBookId('all'); setShown(PAGE); }}>
+                        الكل
+                    </button>
+                    {(books ?? []).map((book) => (
+                        <button
+                            key={book.id}
+                            type="button"
+                            className={`chip${bookId === book.id ? ' is-on' : ''}`}
+                            onClick={() => { setBookId(book.id); setShown(PAGE); }}
+                        >
+                            {book.name}
+                        </button>
+                    ))}
+                </div>
+
+                <TextField label="دوّر بكلمة في الحديث" value={query} onChange={(next) => { setQuery(next); setShown(PAGE); }} />
+                <p className="note">
+                    <bdi>{rows.length}</bdi> نتيجة
+                </p>
+
+                <div className="hadith-list">
+                    {rows.slice(0, shown).map((row) => (
+                        <article key={row.id} className="hadith-card">
+                            <div className="src-head">
+                                <span className="src-ref">
+                                    {row.book} — حديث <bdi>{row.n}</bdi>
+                                </span>
+                                <button
+                                    type="button"
+                                    className="src-more"
+                                    onClick={() => setOpen(open === row.id ? null : row.id)}
+                                >
+                                    {open === row.id ? 'اقصر' : 'اقرأ كامل'}
+                                </button>
+                            </div>
+                            <p className={`src-text${open === row.id ? ' is-open' : ''}`}>{row.text}</p>
+                            {row.grade ? <p className="src-note">الدرجة كما في المصدر: {row.grade}</p> : null}
+                        </article>
+                    ))}
+                </div>
+
+                {rows.length > shown ? (
+                    <button type="button" className="btn is-ghost" onClick={() => setShown(shown + PAGE)}>
+                        المزيد
+                    </button>
+                ) : null}
+
+                {books && rows.length === 0 ? <p className="note">مفيش حديث فيه الكلمة دي. جرّب كلمة تانية.</p> : null}
+
+                <p className="note">
+                    النصوص من مجموعة hadith-api (صحيح البخاري، صحيح مسلم، الأربعون النووية) بالنص الكامل بالإسناد زي ما هي،
+                    والأرقام والدرجات مش متغيّرة.
+                </p>
+            </section>
+        </div>
+    );
+}
