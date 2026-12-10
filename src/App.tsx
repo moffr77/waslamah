@@ -1,4 +1,3 @@
-import { DEFAULT_WORKER } from './gemini';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Closing, FileCard, Header, NavLink, Route, Routes, useNavigate } from '@instinct/files';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
@@ -393,14 +392,17 @@ function HomePanel({
 
             <RotatingAyah onOpen={navigate} />
 
-            <NavLink to="/prayers" className="frame next-strip">
-                <span className="next-strip-label">الصلاة الجاية</span>
-                <span className="next-strip-name">{next.name}</span>
-                <span className="next-strip-time">
+            <NavLink to="/prayers" className="frame next-hero">
+                <span className="next-hero-art" aria-hidden="true">
+                    <MosqueSkyline />
+                </span>
+                <span className="next-hero-label">الصلاة الجاية{dayKey(localParts(next.at, city.tz)) !== dayKey(today) ? ' · بكرة' : ''}</span>
+                <span className="next-hero-name">{next.name}</span>
+                <span className="next-hero-time">
                     <bdi>{clock.time}</bdi>
                     <span>{clock.suffix}</span>
                 </span>
-                <span className="next-strip-left">باقي {arabicClock(next.at.getTime() - now.getTime())}</span>
+                <span className="next-hero-left">باقي {arabicClock(next.at.getTime() - now.getTime())} · عرض باقي الأوقات</span>
             </NavLink>
         </div>
     );
@@ -1030,8 +1032,6 @@ export default function App() {
         maghrib: true,
         isha: true,
     });
-    const [geminiKey, setGeminiKey, geminiSaved] = useStored<string>('deen.gemini.key.v1', '');
-    const [workerUrl, setWorkerUrl, workerSaved] = useStored<string>('deen.ai.worker.v1', DEFAULT_WORKER);
     const [adhanSound, setAdhanSound, adhanSaved] = useStored<'full' | 'short' | 'silent'>('deen.adhan.sound.v1', 'full');
     const [locMode, setLocMode, locModeSaved] = useStored<'auto' | 'city'>('deen.loc.mode.v1', 'auto');
     const [locAsked, setLocAsked] = useStored<boolean>('deen.loc.asked.v1', false);
@@ -1118,7 +1118,7 @@ export default function App() {
         publishSchedule(buildSchedule(place, method, asrHanafi, new Date(), 7, { sound: adhanSound, prayers: reminders }));
     }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, todayKey, adhanSound, reminders]);
 
-    const storageNote = [geminiSaved.message, workerSaved.message, locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, themeSaved.message, reminderSaved.message]
+    const storageNote = [locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, themeSaved.message, reminderSaved.message]
         .filter(Boolean)
         .join(' ');
 
@@ -1185,7 +1185,7 @@ export default function App() {
                 <Route path="/about" element={<AboutScreen />} />
                 <Route path="/qibla" element={<QiblaPanel city={place} />} />
                 <Route path="/quran" element={<QuranPanel fav={favorites} />} />
-                <Route path="/ask" element={<AskPanel fav={favorites} apiKey={geminiKey} workerUrl={workerUrl} />} />
+                <Route path="/ask" element={<AskPanel fav={favorites} />} />
                 <Route path="/hadith" element={<HadithPanel />} />
                 <Route path="/settings" element={<SettingsPanel
                     place={place}
@@ -1209,14 +1209,6 @@ export default function App() {
                     onPreviewAdhan={() => setAdhan(todayTimings.find((timing) => timing.key === 'dhuhr') ?? todayTimings[0])}
                     storageNote={storageNote}
                     loc={loc}
-                    geminiKey={geminiKey}
-                    workerUrl={workerUrl}
-                    setWorkerUrl={(next) => {
-                        if (workerSaved.ready) setWorkerUrl(next);
-                    }}
-                    setGeminiKey={(next) => {
-                        if (geminiSaved.ready) setGeminiKey(next);
-                    }}
                     reminders={reminders}
                     setReminders={(next) => {
                         if (reminderSaved.ready) setReminders(next);

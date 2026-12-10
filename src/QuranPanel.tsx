@@ -22,6 +22,7 @@ import {
 } from './quranAudio';
 import { loadTafsir } from './corpus';
 import { PAGE_JUZ } from './data/pageJuz';
+import { isBundled } from './bundledAudio';
 import { tafsirAt } from './corpus';
 import { CloseIcon, PlayIcon } from './icons';
 
@@ -184,8 +185,10 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                     </div>
 
                     <div className="player-track">
-                        <span className="player-time">
+                        <span className="player-time is-elapsed" dir="ltr">
                             <bdi>{formatTime(player.surah === here ? player.position : 0)}</bdi>
+                            <span className="player-sep">/</span>
+                            <bdi>{formatTime(player.surah === here ? player.duration : 0)}</bdi>
                         </span>
                         <input
                             className="player-range"
@@ -199,10 +202,8 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                             }}
                             style={{ ['--progress' as string]: `${player.surah === here ? progress : 0}%` }}
                         />
-                        <span className="player-time">
-                            <bdi>{formatTime(player.surah === here ? player.duration : 0)}</bdi>
-                        </span>
                     </div>
+                    <p className="player-hint">الوقت المنقضي من إجمالي السورة</p>
 
                     <div className="player-extra">
                         <button
@@ -224,18 +225,22 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                                 <bdi>{rate}×</bdi>
                             </button>
                         ))}
-                        <button
-                            type="button"
-                            className={`chip${saved.includes(here) ? ' is-done' : ''}`}
-                            disabled={Boolean(dl[here])}
-                            onClick={() => void changeDownload(here)}
-                        >
-                            {saved.includes(here)
-                                ? '✓ محفوظة · امسح'
-                                : dl[here]
-                                  ? `بيحمّل ${arabicDigits(dl[here])}%`
-                                  : 'حمّل السورة'}
-                        </button>
+                        {isBundled(here) ? (
+                            <span className="chip is-done">✓ صوتها مع التطبيق</span>
+                        ) : (
+                            <button
+                                type="button"
+                                className={`chip${saved.includes(here) ? ' is-done' : ''}`}
+                                disabled={Boolean(dl[here])}
+                                onClick={() => void changeDownload(here)}
+                            >
+                                {saved.includes(here)
+                                    ? '✓ محفوظة · امسح'
+                                    : dl[here]
+                                      ? `بيحمّل ${arabicDigits(dl[here])}%`
+                                      : 'حمّل السورة'}
+                            </button>
+                        )}
                     </div>
                 </div>
 

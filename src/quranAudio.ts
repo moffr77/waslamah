@@ -2,6 +2,7 @@
 // phone in IndexedDB, so after the first play a surah works with no network.
 // Playback is a single audio element for the whole surah: no per-ayah tracks.
 
+import { isBundled, bundledUrl } from './bundledAudio';
 import { QURAN_FONT_B64, QURAN_FONT_FAMILY } from './fonts';
 
 export type Reciter = { id: string; name: string; host: string; folder: string };
@@ -226,7 +227,7 @@ export async function play(surah: number, reciter: Reciter = RECITER): Promise<v
         return;
     }
     stop();
-    const offline = await cachedUrl(surah);
+    const offline = (await cachedUrl(surah)) ?? (isBundled(surah) ? bundledUrl(surah) : null);
     currentUrl = offline ?? surahUrl(surah, reciter);
     node.src = currentUrl;
     node.playbackRate = state.rate;

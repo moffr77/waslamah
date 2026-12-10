@@ -1,8 +1,8 @@
-// The feature, tab and prayer glyphs are the generated 3D icon set (see
-// Icon3D.tsx). The line SVGs below stay as the fallback and for the small
+// The feature, tab and prayer glyphs are drawn by GoldIcon as inline SVG, so no
+// image is fetched or decoded at runtime. The line SVGs below are the small
 // interface marks.
 
-import { Icon3D } from './Icon3D';
+import { GoldIcon } from './GoldIcon';
 
 const TAB_ICON: Record<string, string> = {
     home: 'home',
@@ -38,7 +38,7 @@ const LINE = {
 export type TabName = 'home' | 'qibla' | 'quran' | 'ask' | 'settings' | 'favorites' | 'more';
 
 export function TabIcon({ name, size = 24 }: { name: TabName; size?: number }) {
-    if (TAB_ICON[name]) return <Icon3D name={TAB_ICON[name]} size={size} />;
+    if (TAB_ICON[name]) return <GoldIcon name={TAB_ICON[name]} size={size} />;
     return (
         <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
             {name === 'home' ? (
@@ -146,7 +146,7 @@ const PRAYER_TINT: Record<string, string> = {
 
 export function PrayerGlyph({ kind, size = 18 }: { kind: string; size?: number }) {
     if (['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].includes(kind)) {
-        return <Icon3D name={kind} size={size + 4} />;
+        return <GoldIcon name={kind} size={size + 4} />;
     }
     const tint = PRAYER_TINT[kind] ?? '#12a06e';
     return (
@@ -209,7 +209,7 @@ export function PrayerGlyph({ kind, size = 18 }: { kind: string; size?: number }
 export type TileName = 'adhkar' | 'tasbeeh' | 'quran' | 'qibla' | 'calendar' | 'fasting' | 'names' | 'duas' | 'ask' | 'hadith';
 
 export function TileGlyph({ name, size = 24 }: { name: TileName; size?: number }) {
-    if (TILE_ICON[name]) return <Icon3D name={TILE_ICON[name]} size={size} />;
+    if (TILE_ICON[name]) return <GoldIcon name={TILE_ICON[name]} size={size} />;
     const stroke = { fill: 'none', stroke: '#fff', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
     return (
         <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">

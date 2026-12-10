@@ -4,7 +4,7 @@ import { BASMALA, SURAHS } from './quran';
 import { ayahText, loadHadith, loadTafsir, surahName, tafsirAt } from './corpus';
 import { searchCorpus, type Hit } from './search';
 import type { FavoritesApi } from './favorites';
-import { Icon3D } from './Icon3D';
+import { GoldIcon } from './GoldIcon';
 import { Chevron, CloseIcon } from './icons';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -146,7 +146,7 @@ export function HomeCards() {
             {cards.map((card) => (
                 <NavLink key={card.to} to={card.to} className="frame nav-card">
                     <span className="nav-card-icon">
-                        <Icon3D name={card.name} size={46} />
+                        <GoldIcon name={card.name} size={42} />
                     </span>
                     <span className="nav-card-text">
                         <span className="nav-card-title">{card.title}</span>
@@ -186,7 +186,7 @@ export function MoreScreen() {
                     {MORE.map((item) => (
                         <NavLink key={item.to} to={item.to} className="more-row">
                             <span className="more-icon">
-                                <Icon3D name={item.name} size={38} />
+                                <GoldIcon name={item.name} size={30} />
                             </span>
                             <span className="more-text">
                                 <span className="more-title">{item.title}</span>
@@ -438,7 +438,7 @@ export function AboutScreen() {
         <div className="screen">
             <header className="screen-head">
                 <h2 className="screen-title">حول التطبيق</h2>
-                <p className="screen-sub">واسلاماه 1.2</p>
+                <p className="screen-sub">واسلاماه 1.3</p>
             </header>
             <section className="sheet">
                 <article className="frame src-card">

@@ -1,0 +1,63 @@
+/* Minimal page base for the offline bundle: the app's own CSS follows this. */
+:root {
+    --ds-page: #ffffff;
+    --ds-raised: #f5faf7;
+    --ds-ink: #10241c;
+    --ds-ink-2: #5f7269;
+    --ds-ink-3: #97a8a0;
+    --ds-hairline: #e7efea;
+    --ds-white: #ffffff;
+    --file-font-text: "Noto Naskh Arabic", "Noto Sans Arabic", "Droid Arabic Naskh", "Segoe UI", Tahoma, system-ui, sans-serif;
+    --file-font-display: "Noto Naskh Arabic", "Noto Sans Arabic", "Droid Arabic Naskh", "Segoe UI", Tahoma, system-ui, sans-serif;
+    --file-text: 15px;
+    --file-tracking: 0;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #0a7554;
+    font-family: var(--file-font-text);
+    -webkit-text-size-adjust: 100%;
+}
+
+body { line-height: 24px; }
+
+.file-card {
+    width: 100%;
+    margin: 0 auto;
+    background: var(--ds-page);
+    color: var(--ds-ink);
+    display: flex;
+    flex-direction: column;
+    font-size: var(--file-text);
+    font-weight: 400;
+    line-height: 24px;
+    overflow-wrap: break-word;
+}
+
+.file-card > * { min-width: 0; }
+.file-card :focus-visible { outline: 2px solid var(--ds-ink); outline-offset: 2px; }
+
+.file-header { display: flex; flex-direction: column; }
+.file-title { margin: 0; font-family: var(--file-font-display); font-weight: 500; }
+.file-fact { margin: 0; }
+.file-closing { margin: 0; color: var(--ds-ink-2); font-size: 12.5px; line-height: 1.8; }
+.file-field { display: grid; gap: 6px; }
+.file-field-label { font-size: 13px; color: var(--ds-ink-2); }
+.file-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--ds-hairline);
+    background: var(--ds-page);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 15px;
+}
+.file-input:focus { outline: 2px solid var(--ds-ink); outline-offset: 1px; }
+
+button, a { -webkit-tap-highlight-color: transparent; }

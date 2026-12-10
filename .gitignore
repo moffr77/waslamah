@@ -46,6 +46,3 @@ coverage/
 __pycache__/
 *.pyc
 .venv/
-
-# bundled at build time, not distributed here
-static/adhan.mp3

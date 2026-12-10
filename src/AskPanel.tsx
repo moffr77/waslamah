@@ -3,7 +3,7 @@ import type { FavoritesApi } from './favorites';
 import { TextField } from '@instinct/files';
 import { searchCorpus, directAyah, type Hit, type SearchResult } from './search';
 import { tafsirAt, loadTafsir } from './corpus';
-import { askGemini, askWorker, type GeminiSource } from './gemini';
+import { DEFAULT_WORKER, askWorker, type GeminiSource } from './gemini';
 import { surahName } from './corpus';
 
 const SUGGESTIONS = [
@@ -13,8 +13,6 @@ const SUGGESTIONS = [
     'الوضوء وشروطه',
     'فضل قيام الليل',
 ];
-
-type Mode = 'sources' | 'ai';
 
 function SourceCard({ hit, index, fav }: { hit: Hit; index?: number; fav: FavoritesApi }) {
     const [open, setOpen] = useState(false);
@@ -46,10 +44,9 @@ function SourceCard({ hit, index, fav }: { hit: Hit; index?: number; fav: Favori
     );
 }
 
-export function AskPanel({ apiKey, workerUrl, fav }: { apiKey: string; workerUrl: string; fav: FavoritesApi }) {
+export function AskPanel({ fav }: { fav: FavoritesApi }) {
     const [question, setQuestion] = useState('');
     const [asked, setAsked] = useState('');
-    const [mode, setMode] = useState<Mode>('sources');
     const [stage, setStage] = useState('');
     const [result, setResult] = useState<SearchResult | null>(null);
     const [answer, setAnswer] = useState('');
@@ -57,11 +54,8 @@ export function AskPanel({ apiKey, workerUrl, fav }: { apiKey: string; workerUrl
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [direct, setDirect] = useState<{ ref: string; ayah: string; tafsir: string } | null>(null);
-    const hasWorker = workerUrl.trim().startsWith('https://');
-    const hasKey = apiKey.trim().length > 12 || hasWorker;
-    const boxRef = useRef<HTMLDivElement | null>(null);
-
     const [answerSources, setAnswerSources] = useState<GeminiSource[]>([]);
+    const boxRef = useRef<HTMLDivElement | null>(null);
 
     const run = async (text: string) => {
         const trimmed = text.trim();
@@ -87,7 +81,7 @@ export function AskPanel({ apiKey, workerUrl, fav }: { apiKey: string; workerUrl
                 });
             }
             setStage('');
-            if (hasKey && mode === 'ai') {
+            {
                 const picks = [
                     ...found.tafsir.slice(0, 3),
                     ...found.ayat.slice(0, 2),
@@ -102,15 +96,17 @@ export function AskPanel({ apiKey, workerUrl, fav }: { apiKey: string; workerUrl
                     left -= ref.length + hit.text.length + 16;
                 }
                 if (context.length === 0) {
-                    setError('مفيش نصوص قريبة من سؤالك في المصادر المرفقة، فمش هسأل الموديل من غير مصدر.');
+                    setError('مفيش نصوص قريبة من سؤالك في المصادر المرفقة، فمش هبعت سؤال من غير مصدر.');
                 } else {
-                    setStage(hasWorker ? 'بيسأل السيرفر…' : 'بيسأل Gemini…');
-                    const reply = hasWorker
-                        ? await askWorker(workerUrl.trim(), trimmed, context)
-                        : await askGemini(apiKey.trim(), trimmed, context);
-                    setAnswer(reply.text);
-                    setAnswerModel(reply.model);
-                    setAnswerSources(context);
+                    setStage('بدور على إجابة…');
+                    try {
+                        const reply = await askWorker(DEFAULT_WORKER, trimmed, context);
+                        setAnswer(reply.text);
+                        setAnswerModel(reply.model);
+                        setAnswerSources(context);
+                    } catch (failure) {
+                        setError(failure instanceof Error ? failure.message : 'الإجابة الأونلاين مش متاحة دلوقتي.');
+                    }
                 }
             }
         } catch (problem) {
@@ -127,7 +123,7 @@ export function AskPanel({ apiKey, workerUrl, fav }: { apiKey: string; workerUrl
         <div className="screen">
             <header className="screen-head">
                 <h2 className="screen-title">اسأل واسلاماه</h2>
-                <p className="screen-sub">سؤال بالعامية، والإجابة من تفسير الميسر والأحاديث المرفقة مع المصدر</p>
+                <p className="screen-sub">سؤال بالعامية، بيبني الإجابة على تفسير الميسر والأحاديث المرفقة، وبيرجّع المصادر معاها</p>
             </header>
 
             <section className="sheet ask-shell">
@@ -136,29 +132,8 @@ export function AskPanel({ apiKey, workerUrl, fav }: { apiKey: string; workerUrl
                     <button type="button" className="btn" disabled={busy} onClick={() => void run(question)}>
                         {busy ? 'بيدوّر…' : 'اسأل'}
                     </button>
-                    {hasKey ? (
-                        <div className="switch-row">
-                            <button
-                                type="button"
-                                className={`switch${mode === 'ai' ? ' is-on' : ''}`}
-                                aria-pressed={mode === 'ai'}
-                                onClick={() => setMode('ai')}
-                            >
-                                إجابة أونلاين
-                            </button>
-                            <button
-                                type="button"
-                                className={`switch${mode === 'sources' ? ' is-on' : ''}`}
-                                aria-pressed={mode === 'sources'}
-                                onClick={() => setMode('sources')}
-                            >
-                                نصوص بس
-                            </button>
-                        </div>
-                    ) : null}
                 </div>
 
-                {mode === 'ai' ? <p className="note">لو دوست اسأل، السؤال والنصوص المختارة هيروحوا لخدمة الإجابة اللي في الإعدادات. دي إجابة آلية، مش فتوى.</p> : null}
 
                 {!asked ? (
                     <div className="ask-suggest">
