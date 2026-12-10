@@ -1,0 +1,51 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# build output
+dist/
+build/
+out/
+static/dist/
+*.bundle.js
+app.js.map
+
+# environment and secrets - never commit these
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.wrangler/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Android signing material
+*.jks
+*.keystore
+*.jks.enc
+
+# packaged artifacts
+*.zip
+*.apk
+*.aab
+*.tar.gz
+
+# logs and editor noise
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+coverage/
+__pycache__/
+*.pyc
+.venv/
+
+# bundled at build time, not distributed here
+static/adhan.mp3
