@@ -1,0 +1,1257 @@
+import { DEFAULT_WORKER } from './gemini';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Closing, FileCard, Header, NavLink, Route, Routes, useNavigate } from '@instinct/files';
+import { CITIES, DEFAULT_CITY, type City } from './cities';
+import { SETS, type DhikrSetId } from './adhkar';
+import { QuranPanel } from './QuranPanel';
+import { AskPanel } from './AskPanel';
+import { HadithPanel } from './HadithPanel';
+import { SettingsPanel } from './SettingsPanel';
+import { useFavorites } from './favorites';
+import {
+    AboutScreen,
+    ArticlesScreen,
+    FavoritesScreen,
+    HomeCards,
+    MoreScreen,
+    QuotesScreen,
+    ReminderScreen,
+    RotatingAyah,
+    ShareScreen,
+    Splash,
+    StoriesScreen,
+} from './MoreScreens';
+import { placeFromFix, useDeviceLocation, type LocProps, type Place } from './location';
+import { buildSchedule, publishSchedule } from './schedule';
+import { useStored } from './storage';
+import { MapStrip, MosqueScene, MosqueSkyline, PatternBackdrop } from './art';
+import { BellIcon, Chevron, CloseIcon, PrayerGlyph, TabIcon, TileGlyph, type TabName } from './icons';
+import { hijriLabel, hijriOf } from './hijri';
+import {
+    METHODS,
+    arabicClock,
+    dayKey,
+    distanceToKaaba,
+    formatClock,
+    formatCountdown,
+    localParts,
+    qiblaBearing,
+    timingsFor,
+    type DayParts,
+    type MethodId,
+    type PrayerKey,
+    type Timing,
+} from './prayer';
+
+/** Screenshot and preview override: ?theme=dark or ?theme=light. */
+function forcedTheme(): Theme | null {
+    try {
+        const value = new URLSearchParams(window.location.search).get('theme');
+        return value === 'dark' || value === 'light' ? value : null;
+    } catch {
+        return null;
+    }
+}
+
+const REMINDABLE: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const PHRASES = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَّهِ', 'اللَّهُ أَكْبَرُ', 'لَا إِلَهَ إِلَّا اللَّهُ'];
+const TARGETS = [33, 99, 100, 0];
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const SHORT_WEEKDAYS: Record<string, string> = {
+    Sun: 'أحد',
+    Mon: 'اثن',
+    Tue: 'ثلاث',
+    Wed: 'أربع',
+    Thu: 'خميس',
+    Fri: 'جمعة',
+    Sat: 'سبت',
+};
+const WEEKDAYS: Record<string, string> = {
+    Sun: 'الأحد',
+    Mon: 'الاثنين',
+    Tue: 'الثلاثاء',
+    Wed: 'الأربعاء',
+    Thu: 'الخميس',
+    Fri: 'الجمعة',
+    Sat: 'السبت',
+};
+
+import type { Theme } from './theme';
+type Method = (typeof METHODS)[number];
+
+function clock12(at: Date, timeZone: string): { time: string; suffix: string } {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+    }).formatToParts(at);
+    const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
+    const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
+    const period = (parts.find((part) => part.type === 'dayPeriod')?.value ?? 'am').toLowerCase();
+    return { time: `${hour}:${minute}`, suffix: period.startsWith('p') ? 'م' : 'ص' };
+}
+
+function dayLabel(at: Date, timeZone: string): string {
+    const parts = localParts(at, timeZone);
+    const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(at);
+    return `${WEEKDAYS[weekday] ?? ''} ${parts.d} ${MONTHS[parts.m - 1]}`;
+}
+
+function shiftParts(parts: DayParts, days: number): DayParts {
+    const next = new Date(Date.UTC(parts.y, parts.m - 1, parts.d + days));
+    return { y: next.getUTCFullYear(), m: next.getUTCMonth() + 1, d: next.getUTCDate() };
+}
+
+function Chips<T extends string | number>({
+    options,
+    value,
+    onChange,
+    label,
+}: {
+    options: { value: T; label: string }[];
+    value: T;
+    onChange: (next: T) => void;
+    label?: string;
+}) {
+    return (
+        <div className="chips" role="group" aria-label={label}>
+            {options.map((option) => (
+                <button
+                    key={String(option.value)}
+                    type="button"
+                    className={`chip${option.value === value ? ' is-on' : ''}`}
+                    aria-pressed={option.value === value}
+                    onClick={() => onChange(option.value)}
+                >
+                    {option.label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function ScreenHead({ title, subtitle, art }: { title: string; subtitle: string; art?: boolean }) {
+    return (
+        <header className="screen-head">
+            {art ? <span className="screen-art" aria-hidden="true" /> : null}
+            <h2 className="screen-title">{title}</h2>
+            <p className="screen-sub">{subtitle}</p>
+        </header>
+    );
+}
+
+/* ---------------------------------------------------------------- home */
+
+function HijriPill({
+    hijri,
+    offset,
+    onShift,
+}: {
+    hijri: { label: string; sub: string };
+    offset: number;
+    onShift: (next: number) => void;
+}) {
+    return (
+        <div className="hijri-pill">
+            <button
+                type="button"
+                className="hijri-arrow"
+                onClick={() => onShift(offset + 1)}
+                aria-label="اليوم اللي بعده"
+                disabled={offset >= 7}
+            >
+                <Chevron dir="start" size={16} />
+            </button>
+            <span className="hijri-text">
+                <span className="hijri-main">{hijri.label}</span>
+                <span className="hijri-sub">{hijri.sub}</span>
+            </span>
+            <button
+                type="button"
+                className="hijri-arrow"
+                onClick={() => onShift(offset - 1)}
+                aria-label="اليوم اللي قبله"
+                disabled={offset <= -7}
+            >
+                <Chevron dir="end" size={16} />
+            </button>
+        </div>
+    );
+}
+
+function PrayerTimesPanel({
+    city,
+    method,
+    asrHanafi,
+    now,
+    reminders,
+    setReminders,
+    reminderReady,
+    loc,
+}: {
+    city: City;
+    method: Method;
+    asrHanafi: boolean;
+    now: Date;
+    reminders: Record<string, boolean>;
+    setReminders: (next: Record<string, boolean>) => void;
+    reminderReady: boolean;
+    loc: LocProps;
+}) {
+    const [offset, setOffset] = useState(0);
+    const [showTimes, setShowTimes] = useState(false);
+    const today = localParts(now, city.tz);
+    const todayKey = dayKey(today);
+
+    const viewParts = useMemo(() => shiftParts(today, offset), [todayKey, offset]);
+    const viewTimings = useMemo(
+        () => timingsFor(city.lat, city.lng, method, asrHanafi, viewParts),
+        [city.lat, city.lng, method.id, asrHanafi, viewParts.y, viewParts.m, viewParts.d],
+    );
+
+    const todayTimings = useMemo(
+        () => (offset === 0 ? viewTimings : timingsFor(city.lat, city.lng, method, asrHanafi, today)),
+        [offset, viewTimings, city.lat, city.lng, method.id, asrHanafi, todayKey],
+    );
+
+    const upcoming = useMemo(() => {
+        const list = [...todayTimings, ...timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1))];
+        return list.find((timing) => timing.at.getTime() > now.getTime()) ?? list[list.length - 1];
+    }, [todayTimings, city.lat, city.lng, method.id, asrHanafi, todayKey, now]);
+
+    const after = useMemo(() => {
+        const list = [...todayTimings, ...timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1))];
+        const index = list.findIndex((timing) => timing.at.getTime() === upcoming.at.getTime());
+        return list[index + 1] ?? list[0];
+    }, [todayTimings, upcoming.at, city.lat, city.lng, method.id, asrHanafi, todayKey]);
+
+    const passed = todayTimings.filter((timing) => timing.at.getTime() <= now.getTime());
+    const previous = passed.length ? passed[passed.length - 1] : timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, -1))[5];
+    const span = upcoming.at.getTime() - previous.at.getTime();
+    const progress = span > 0 ? Math.min(1, Math.max(0, (now.getTime() - previous.at.getTime()) / span)) : 0;
+    const remaining = upcoming.at.getTime() - now.getTime();
+
+    const hijri = hijriOf(now, city.tz);
+    const viewDate = new Date(Date.UTC(viewParts.y, viewParts.m - 1, viewParts.d, 12));
+
+    const toggle = (key: PrayerKey) => {
+        if (!reminderReady) return;
+        setReminders({ ...reminders, [key]: !reminders[key] });
+    };
+
+    const clock = clock12(upcoming.at, city.tz);
+    const afterClock = clock12(after.at, city.tz);
+
+    return (
+        <div className="screen">
+            <ScreenHead title="مواقيت الصلاة" subtitle={city.name} />
+            {loc.showPrompt ? (
+                <section className="loc-card">
+                    <p className="loc-title">فعّل موقعك يظبط المواقيت على مكانك</p>
+                    <p className="loc-body">
+                        {loc.status === 'asking'
+                            ? 'بنجيب موقعك من الموبايل…'
+                            : 'واسلاماه يحسب المواقيت والقبلة على إحداثيات موبايلك بدل ما تختار مدينة. المدينة تفضل موجودة كاحتياطي في أي وقت.'}
+                    </p>
+                    {loc.message && loc.status !== 'device' ? <p className="loc-error">{loc.message}</p> : null}
+                    <div className="loc-actions">
+                        <button type="button" className="btn" disabled={loc.status === 'asking'} onClick={loc.onAsk}>
+                            اسمح بالموقع
+                        </button>
+                        <button type="button" className="btn is-ghost" onClick={loc.onDismiss}>
+                            مش دلوقتي
+                        </button>
+                    </div>
+                </section>
+            ) : null}
+            <section className="home-hero">
+                <div className="hero-top">
+                    <span className="hero-kicker">الصلاة الجاية{dayKey(localParts(upcoming.at, city.tz)) !== todayKey ? ' · بكرة' : ''}</span>
+                </div>
+                <div className="hero-name">
+                    <PrayerGlyph kind={upcoming.key} size={20} />
+                    <span>{upcoming.name}</span>
+                </div>
+                <p className="hero-time">
+                    <bdi>{clock.time}</bdi>
+                    <span className="hero-suffix">{clock.suffix}</span>
+                </p>
+                <p className="hero-sub">
+                    باقي <bdi>{arabicClock(remaining)}</bdi> · بعدها {after.name} {afterClock.time} {afterClock.suffix}
+                </p>
+                <div className="hero-bar" aria-hidden="true">
+                    <span style={{ width: `${Math.round(progress * 100)}%` }} />
+                </div>
+                <div className="hero-art" aria-hidden="true">
+                    <MosqueSkyline />
+                </div>
+            </section>
+
+            <section className="sheet">
+                <button type="button" className="btn is-ghost" aria-expanded={showTimes} onClick={() => setShowTimes(!showTimes)}>{showTimes ? 'اخفي باقي الأوقات' : 'عرض باقي الأوقات'}</button>
+                {showTimes ? <>
+                <HijriPill
+                    hijri={{
+                        label: hijriLabel(hijri),
+                        sub: offset === 0 ? 'النهاردة' : dayLabel(viewDate, city.tz),
+                    }}
+                    offset={offset}
+                    onShift={setOffset}
+                />
+
+                <ul className="prayers">
+                    {viewTimings.map((timing) => {
+                        const isCurrent = offset === 0 && timing.at.getTime() <= now.getTime() && viewTimings[viewTimings.indexOf(timing) + 1]?.at.getTime() > now.getTime();
+                        const isNext = offset === 0 && upcoming.at.getTime() === timing.at.getTime();
+                        const on = Boolean(reminders[timing.key]);
+                        const view = clock12(timing.at, city.tz);
+                        return (
+                            <li key={timing.key} className={`prow${isCurrent ? ' is-now' : ''}${isNext ? ' is-next' : ''}`}>
+                                <span className="prow-name">
+                                    <PrayerGlyph kind={timing.key} />
+                                    <span>{timing.name}</span>
+                                </span>
+                                <span className="prow-time">
+                                    <bdi>{view.time}</bdi>
+                                    <span className="prow-suffix">{view.suffix}</span>
+                                </span>
+                                {REMINDABLE.includes(timing.key) ? (
+                                    <button
+                                        type="button"
+                                        className={`toggle${on ? ' is-on' : ''}`}
+                                        role="switch"
+                                        aria-checked={on}
+                                        aria-label={`تنبيه صلاة ${timing.name}`}
+                                        onClick={() => toggle(timing.key)}
+                                    >
+                                        <BellIcon on={on} size={15} />
+                                    </button>
+                                ) : (
+                                    <span className="toggle is-blank" aria-hidden="true" />
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+
+                <p className="sheet-caption">
+                    {offset === 0 ? 'دوس على الجرس تشغّل تنبيه الصلاة' : `مواقيت ${dayLabel(viewDate, city.tz)}`}
+                </p>
+                </> : null}
+            </section>
+        </div>
+    );
+}
+
+function HomePanel({
+    city,
+    method,
+    asrHanafi,
+    now,
+    loc,
+}: {
+    city: City;
+    method: Method;
+    asrHanafi: boolean;
+    now: Date;
+    loc: LocProps;
+}) {
+    const navigate = useNavigate();
+    const today = localParts(now, city.tz);
+    const timings = useMemo(
+        () => timingsFor(city.lat, city.lng, method, asrHanafi, today),
+        [city.lat, city.lng, method.id, asrHanafi, today.y, today.m, today.d],
+    );
+    const tomorrow = useMemo(() => timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1)), [city.lat, city.lng, method.id, asrHanafi, today.y, today.m, today.d]);
+    const next = timings.find((timing) => timing.at.getTime() > now.getTime()) ?? tomorrow[0];
+    const clock = clock12(next.at, city.tz);
+
+    return (
+        <div className="screen home-screen">
+            {loc.showPrompt ? (
+                <section className="loc-card">
+                    <p className="loc-title">فعّل موقعك يظبط المواقيت على مكانك</p>
+                    <p className="loc-body">
+                        {loc.status === 'asking'
+                            ? 'بنجيب موقعك من الموبايل…'
+                            : 'واسلاماه يحسب المواقيت والقبلة على إحداثيات موبايلك بدل ما تختار مدينة. المدينة تفضل احتياطي في أي وقت.'}
+                    </p>
+                    {loc.message && loc.status !== 'device' ? <p className="loc-error">{loc.message}</p> : null}
+                    <div className="loc-actions">
+                        <button type="button" className="btn" disabled={loc.status === 'asking'} onClick={loc.onAsk}>
+                            اسمح بالموقع
+                        </button>
+                        <button type="button" className="btn is-ghost" onClick={loc.onDismiss}>
+                            مش دلوقتي
+                        </button>
+                    </div>
+                </section>
+            ) : null}
+
+            <HomeCards />
+
+            <RotatingAyah onOpen={navigate} />
+
+            <NavLink to="/prayers" className="frame next-strip">
+                <span className="next-strip-label">الصلاة الجاية</span>
+                <span className="next-strip-name">{next.name}</span>
+                <span className="next-strip-time">
+                    <bdi>{clock.time}</bdi>
+                    <span>{clock.suffix}</span>
+                </span>
+                <span className="next-strip-left">باقي {arabicClock(next.at.getTime() - now.getTime())}</span>
+            </NavLink>
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------- qibla */
+
+function QiblaPanel({ city }: { city: City }) {
+    const [heading, setHeading] = useState<number | null>(null);
+    const [state, setState] = useState<'idle' | 'on' | 'blocked'>('idle');
+    const bearing = qiblaBearing(city.lat, city.lng);
+    const distance = distanceToKaaba(city.lat, city.lng);
+    const listening = useRef(false);
+
+    useEffect(() => {
+        if (!listening.current) return;
+        const onOrientation = (event: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
+            const compass = typeof event.webkitCompassHeading === 'number' ? event.webkitCompassHeading : null;
+            const alpha = event.alpha;
+            if (compass !== null) {
+                setHeading(compass);
+                return;
+            }
+            if (alpha === null) return;
+            setHeading(360 - alpha);
+        };
+        window.addEventListener('deviceorientationabsolute', onOrientation as EventListener, true);
+        window.addEventListener('deviceorientation', onOrientation as EventListener, true);
+        return () => {
+            window.removeEventListener('deviceorientationabsolute', onOrientation as EventListener, true);
+            window.removeEventListener('deviceorientation', onOrientation as EventListener, true);
+        };
+    }, [state]);
+
+    const start = async () => {
+        type Requestable = { requestPermission?: () => Promise<string> };
+        const orientation = (window as unknown as { DeviceOrientationEvent?: Requestable }).DeviceOrientationEvent;
+        try {
+            if (orientation?.requestPermission) {
+                const answer = await orientation.requestPermission();
+                if (answer !== 'granted') {
+                    setState('blocked');
+                    return;
+                }
+            }
+            listening.current = true;
+            setState('on');
+        } catch {
+            setState('blocked');
+        }
+    };
+
+    const needle = bearing - (heading ?? 0);
+
+    return (
+        <div className="screen">
+            <ScreenHead title="القبلة" subtitle="اتجاه الكعبة من مكانك" art />
+            <section className="sheet qibla-sheet">
+                <div className="map-card">
+                    <MapStrip cityName={city.name} km={distance} bearing={bearing} />
+                </div>
+
+                <div className="facts">
+                    <div className="fact">
+                        <span className="fact-value">
+                            <bdi>{Math.round(distance).toLocaleString('en-US')}</bdi> كم
+                        </span>
+                        <span className="fact-label">المسافة للكعبة</span>
+                    </div>
+                    <div className="fact">
+                        <span className="fact-value">
+                            <bdi>{Math.round(bearing)}°</bdi>
+                        </span>
+                        <span className="fact-label">اتجاه القبلة</span>
+                    </div>
+                    <div className="fact">
+                        <span className="fact-value">
+                            <bdi>{heading === null ? '—' : `${Math.round(heading)}°`}</bdi>
+                        </span>
+                        <span className="fact-label">زاوية الجهاز</span>
+                    </div>
+                </div>
+
+                <div className="dial-card">
+                    <svg viewBox="0 0 240 240" className="dial" role="img" aria-label={`اتجاه القبلة ${Math.round(bearing)} درجة من الشمال`}>
+                        <circle cx="120" cy="120" r="116" className="dial-face" />
+                        <circle cx="120" cy="120" r="104" className="dial-inner" />
+                        {Array.from({ length: 60 }, (_, index) => {
+                            const major = index % 5 === 0;
+                            return (
+                                <line
+                                    key={index}
+                                    x1="120"
+                                    y1={major ? 14 : 18}
+                                    x2="120"
+                                    y2={major ? 26 : 23}
+                                    className={major ? 'dial-tick is-major' : 'dial-tick'}
+                                    transform={`rotate(${index * 6} 120 120)`}
+                                />
+                            );
+                        })}
+                        <text x="120" y="50" className="dial-letter">ش</text>
+                        <text x="192" y="126" className="dial-letter">ق</text>
+                        <text x="120" y="202" className="dial-letter">ج</text>
+                        <text x="48" y="126" className="dial-letter">غ</text>
+                        <g transform={`rotate(${needle} 120 120)`}>
+                            <path d="M120 42 136 122 120 110 104 122Z" className="dial-needle" />
+                            <path d="M120 198 128 122 120 130 112 122Z" className="dial-tail" />
+                        </g>
+                        <circle cx="120" cy="120" r="10" className="dial-hub" />
+                        <circle cx="120" cy="120" r="4" className="dial-hub-dot" />
+                    </svg>
+                    <p className="dial-hint">
+                        {state === 'on' && heading !== null
+                            ? 'لفّ بالموبايل ببطء لحد ما السهم الدهبي يقف على القبلة.'
+                            : 'السهم الدهبي بيشاور على القبلة. شغّل بوصلة الموبايل يتظبط مع اتجاهك.'}
+                    </p>
+                </div>
+
+                <button type="button" className="btn" onClick={() => void start()}>
+                    {state === 'blocked' ? 'البوصلة مش متاحة، استخدم الزاوية' : state === 'on' ? 'البوصلة شغالة' : 'شغّل بوصلة الموبايل'}
+                </button>
+                <p className="note">
+                    الزاوية محسوبة من الشمال الحقيقي بخط الدائرة العظمى بين مكانك والكعبة، ومش محتاجة نت.
+                </p>
+            </section>
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------- adhkar */
+
+type AdhkarStore = Record<string, { day: string; counts: Record<string, number> }>;
+
+function AdhkarPanel({ city }: { city: City }) {
+    const [store, setStore, saved] = useStored<AdhkarStore>('deen.adhkar.v1', {});
+    const [openSet, setOpenSet] = useState<DhikrSetId | null>(null);
+    const today = dayKey(localParts(new Date(), city.tz));
+
+    const progressOf = (id: DhikrSetId) => {
+        const set = SETS.find((entry) => entry.id === id) ?? SETS[0];
+        const stored = store[id];
+        const counts = stored && stored.day === today ? stored.counts : {};
+        const done = set.items.filter((item) => (counts[String(item.id)] ?? 0) >= item.repeat).length;
+        return { done, total: set.items.length, counts };
+    };
+
+    const bump = (id: DhikrSetId, itemId: number, repeat: number) => {
+        if (!saved.ready) return;
+        const { counts } = progressOf(id);
+        const base = counts[String(itemId)] ?? 0;
+        setStore({ ...store, [id]: { day: today, counts: { ...counts, [String(itemId)]: Math.min(repeat, base + 1) } } });
+    };
+
+    const reset = (id: DhikrSetId) => {
+        if (!saved.ready) return;
+        setStore({ ...store, [id]: { day: today, counts: {} } });
+    };
+
+    if (openSet) {
+        const set = SETS.find((entry) => entry.id === openSet) ?? SETS[0];
+        const { done, total, counts } = progressOf(openSet);
+        return (
+            <div className="screen">
+                <ScreenHead title={set.name} subtitle="اقرأ وعدّ بالضغط على العدّاد" />
+                <section className="sheet">
+                    <button type="button" className="back" onClick={() => setOpenSet(null)}>
+                        <Chevron dir="end" size={16} />
+                        كل الأذكار
+                    </button>
+                    <div className="progress-row">
+                        <span className="progress-bar" aria-hidden="true">
+                            <span className="progress-fill" style={{ width: `${Math.round((done / total) * 100)}%` }} />
+                        </span>
+                        <span className="progress-text">
+                            <bdi>{done}</bdi> من <bdi>{total}</bdi>
+                        </span>
+                    </div>
+
+                    <div className="dhikr-list">
+                        {set.items.map((item) => {
+                            const count = counts[String(item.id)] ?? 0;
+                            const complete = count >= item.repeat;
+                            return (
+                                <article key={item.id} className={`dhikr${complete ? ' is-done' : ''}`}>
+                                    <p className="dhikr-text">{item.text}</p>
+                                    {item.note ? <p className="dhikr-note">{item.note}</p> : null}
+                                    <button
+                                        type="button"
+                                        className={`counter${complete ? ' is-done' : ''}`}
+                                        onClick={() => bump(openSet, item.id, item.repeat)}
+                                        aria-label={`عدّاد الذكر، ${count} من ${item.repeat}`}
+                                    >
+                                        <span className="counter-value">
+                                            <bdi>{count}</bdi>
+                                            <span className="counter-of">/ {item.repeat}</span>
+                                        </span>
+                                        <span className="counter-hint">{complete ? 'تم' : 'دوس'}</span>
+                                    </button>
+                                </article>
+                            );
+                        })}
+                    </div>
+
+                    <button type="button" className="btn is-ghost" onClick={() => reset(openSet)}>
+                        ابدأ من الأول
+                    </button>
+                </section>
+            </div>
+        );
+    }
+
+    const featured = progressOf('morning');
+    return (
+        <div className="screen">
+            <ScreenHead title="الأذكار" subtitle="من حصن المسلم" art />
+            <section className="sheet">
+                <NavLink to="/adhkar" className="feature-card" onClick={(event) => { event.preventDefault(); setOpenSet('morning'); }}>
+                    <span className="feature-icon g3">
+                        <TileGlyph name="adhkar" />
+                    </span>
+                    <span className="feature-body">
+                        <span className="feature-title">أذكار الصباح</span>
+                        <span className="feature-sub">
+                            قراءة النهاردة <bdi>{featured.done}</bdi> من <bdi>{featured.total}</bdi>
+                        </span>
+                        <span className="progress-bar" aria-hidden="true">
+                            <span
+                                className="progress-fill"
+                                style={{ width: `${Math.round((featured.done / featured.total) * 100)}%` }}
+                            />
+                        </span>
+                    </span>
+                </NavLink>
+
+                <p className="block-label">قائمة الأذكار</p>
+                <ul className="cat-list">
+                    {SETS.map((set) => {
+                        const { done, total } = progressOf(set.id);
+                        return (
+                            <li key={set.id}>
+                                <button type="button" className="cat-row" onClick={() => setOpenSet(set.id)}>
+                                    <span className="cat-icon g2">
+                                        <TileGlyph name="tasbeeh" size={20} />
+                                    </span>
+                                    <span className="cat-body">
+                                        <span className="cat-title">{set.name}</span>
+                                        <span className="cat-sub">
+                                            قراءة النهاردة <bdi>{done}</bdi> من <bdi>{total}</bdi>
+                                        </span>
+                                        <span className="progress-bar" aria-hidden="true">
+                                            <span
+                                                className="progress-fill"
+                                                style={{ width: `${Math.round((done / total) * 100)}%` }}
+                                            />
+                                        </span>
+                                    </span>
+                                    <Chevron dir="end" size={16} />
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------- tasbeeh */
+
+type Tasbeeh = { count: number; total: number; target: number; phrase: number };
+
+function TasbeehPanel() {
+    const [state, setState, saved] = useStored<Tasbeeh>('deen.tasbeeh.v1', { count: 0, total: 0, target: 33, phrase: 0 });
+    const { count, total, target, phrase } = state;
+    const beads = target > 0 ? Math.min(target, 33) : 33;
+    const filled = target > 0 ? count : total % beads;
+    const rounds = target > 0 ? Math.floor(total / target) + 1 : 1;
+
+    const tap = () => {
+        if (!saved.ready) return;
+        const next = count + 1;
+        setState({ ...state, count: target > 0 && next >= target ? 0 : next, total: total + 1 });
+        try {
+            navigator.vibrate?.(12);
+        } catch {
+            // Vibration is not available everywhere.
+        }
+    };
+
+    return (
+        <div className="screen">
+            <ScreenHead title="التسبيح" subtitle="عدّاد بيحفظ عدده" />
+            <section className="sheet">
+                <div className="dhikr-card">
+                    <p className="dhikr-card-text">{PHRASES[phrase]}</p>
+                </div>
+
+                <button type="button" className="tap-area" onClick={tap} aria-label="عدّ التسبيح">
+                    <span className="tap-count" dir="ltr">
+                        {count} / {target > 0 ? target : '∞'}
+                    </span>
+                    <span className="tap-rounds">
+                        الجولات: <bdi>{rounds}</bdi>
+                    </span>
+                    <span className="beads" aria-hidden="true">
+                        {Array.from({ length: beads }, (_, index) => (
+                            <span key={index} className={`bead${index < filled ? ' is-on' : ''}`} />
+                        ))}
+                    </span>
+                </button>
+
+                <Chips
+                    label="الهدف"
+                    options={TARGETS.map((value) => ({ value, label: value === 0 ? 'بلا هدف' : String(value) }))}
+                    value={target}
+                    onChange={(next) => {
+                        if (!saved.ready) return;
+                        setState({ ...state, target: next, count: 0 });
+                    }}
+                />
+
+                <div className="round-row">
+                    <button
+                        type="button"
+                        className="round-btn light"
+                        aria-label="غيّر الذكر"
+                        onClick={() => {
+                            if (!saved.ready) return;
+                            setState({ ...state, phrase: (phrase + 1) % PHRASES.length, count: 0 });
+                        }}
+                    >
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                            <path
+                                d="M4.6 16.4 15.2 5.8a2.3 2.3 0 0 1 3.2 3.2L7.8 19.6l-4.4 1.2Z"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.7"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        className="round-btn light"
+                        aria-label="صفّر العداد"
+                        onClick={() => {
+                            if (!saved.ready) return;
+                            setState({ ...state, count: 0, total: 0 });
+                        }}
+                    >
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                            <path d="M4.8 10.4A7.6 7.6 0 1 1 6 16.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                            <path d="M4.2 4.8v5.6h5.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                    </button>
+                </div>
+
+                <p className="note">
+                    إجمالي النهاردة <bdi>{total}</bdi> تسبيحة. العدد محفوظ على الجهاز.
+                </p>
+            </section>
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------- calendar */
+
+const HIJRI_MONTH_NAMES = [
+    'محرم',
+    'صفر',
+    'ربيع الأول',
+    'ربيع الآخر',
+    'جمادى الأولى',
+    'جمادى الآخرة',
+    'رجب',
+    'شعبان',
+    'رمضان',
+    'شوال',
+    'ذو القعدة',
+    'ذو الحجة',
+];
+
+const OCCASIONS: Record<number, { day: number; label: string }[]> = {
+    1: [
+        { day: 1, label: 'رأس السنة الهجرية' },
+        { day: 10, label: 'يوم عاشوراء' },
+    ],
+    3: [{ day: 12, label: 'المولد النبوي' }],
+    7: [{ day: 27, label: 'الإسراء والمعراج' }],
+    8: [{ day: 15, label: 'ليلة النصف من شعبان' }],
+    9: [{ day: 1, label: 'أول رمضان' }],
+    10: [{ day: 1, label: 'عيد الفطر' }],
+    12: [
+        { day: 9, label: 'يوم عرفة' },
+        { day: 10, label: 'عيد الأضحى' },
+    ],
+};
+
+function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method; asrHanafi: boolean }) {
+    const [now] = useState(() => new Date());
+    const [offset, setOffset] = useState(0);
+    const today = localParts(now, city.tz);
+    const selected = shiftParts(today, offset);
+    const selectedDate = new Date(Date.UTC(selected.y, selected.m - 1, selected.d, 12));
+    const hijri = hijriOf(selectedDate, city.tz);
+    const todayHijri = hijriOf(now, city.tz);
+    const timings = useMemo(
+        () => timingsFor(city.lat, city.lng, method, asrHanafi, selected),
+        [city.lat, city.lng, method.id, asrHanafi, selected.y, selected.m, selected.d],
+    );
+    const currentKey = useMemo(() => {
+        if (offset !== 0) return null;
+        const passed = timings.filter((timing) => timing.at.getTime() <= now.getTime());
+        return passed.length ? passed[passed.length - 1].key : null;
+    }, [offset, timings, now]);
+
+    const week = useMemo(
+        () =>
+            Array.from({ length: 7 }, (_, index) => {
+                const parts = shiftParts(today, 3 - index);
+                const at = new Date(Date.UTC(parts.y, parts.m - 1, parts.d, 12));
+                const weekday = new Intl.DateTimeFormat('en-US', { timeZone: city.tz, weekday: 'short' }).format(at);
+                return { parts, offset: 3 - index, weekday: SHORT_WEEKDAYS[weekday] ?? '', hijri: hijriOf(at, city.tz) };
+            }),
+        [today.y, today.m, today.d, city.tz],
+    );
+
+    const monthName = MONTHS[selected.m - 1];
+    const occasions = OCCASIONS[hijri.m] ?? [];
+
+    return (
+        <div className="screen">
+            <ScreenHead title="التقويم" subtitle="التقويم الهجري والميلادي" />
+            <section className="sheet">
+                <div className="month-bar">
+                    <button type="button" className="hijri-arrow" onClick={() => setOffset(offset - 7)} aria-label="الأسبوع اللي قبله">
+                        <Chevron dir="end" size={16} />
+                    </button>
+                    <span className="month-label">
+                        <span>
+                            {monthName} {selected.y}
+                        </span>
+                        <span className="month-sub">
+                            <bdi>{hijri.d}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} <bdi>{hijri.y}</bdi>هـ
+                        </span>
+                    </span>
+                    <button type="button" className="hijri-arrow" onClick={() => setOffset(offset + 7)} aria-label="الأسبوع اللي بعده">
+                        <Chevron dir="start" size={16} />
+                    </button>
+                </div>
+
+                <div className="week-strip">
+                    {week.map((day) => {
+                        const isSelected = day.offset === offset;
+                        return (
+                            <button
+                                key={day.offset}
+                                type="button"
+                                className={`day-pill${isSelected ? ' is-on' : ''}`}
+                                aria-pressed={isSelected}
+                                onClick={() => setOffset(day.offset)}
+                            >
+                                <span className="day-name">{day.weekday}</span>
+                                <span className="day-num">
+                                    <bdi>{day.parts.d}</bdi>
+                                </span>
+                                <span className="day-hijri">
+                                    <bdi>{day.hijri.d}</bdi>
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <p className="block-label">مواقيت الصلاة</p>
+                <ul className="prayers is-plain">
+                    {timings.map((timing) => {
+                        const view = clock12(timing.at, city.tz);
+                        return (
+                            <li key={timing.key} className={`prow${currentKey === timing.key ? ' is-now' : ''}`}>
+                                <span className="prow-name">
+                                    <PrayerGlyph kind={timing.key} />
+                                    <span>{timing.name}</span>
+                                </span>
+                                <span className="prow-time">
+                                    <bdi>{view.time}</bdi>
+                                    <span className="prow-suffix">{view.suffix}</span>
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ul>
+
+                <p className="block-label">المناسبات الإسلامية</p>
+                {occasions.length ? (
+                    <ul className="plain-list">
+                        {occasions.map((entry) => (
+                            <li key={entry.label}>
+                                <bdi>{entry.day}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} · {entry.label}
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="note">مفيش مناسبة مشهورة في الشهر ده.</p>
+                )}
+
+                <p className="block-label">التاريخ</p>
+                <div className="facts">
+                    <div className="fact">
+                        <span className="fact-value">{hijriLabel(hijri)}</span>
+                        <span className="fact-label">التقويم الهجري</span>
+                    </div>
+                    <div className="fact">
+                        <span className="fact-value">
+                            <bdi>{selected.d}</bdi> {monthName} <bdi>{selected.y}</bdi>
+                        </span>
+                        <span className="fact-label">التقويم الميلادي</span>
+                    </div>
+                </div>
+                <p className="note">
+                    الهجري من تقويم أم القرى على الجهاز، والمناسبات بتتحدد بالرؤية فممكن تفرق يوم. النهاردة{' '}
+                    <bdi>{hijriLabel(todayHijri)}</bdi>.
+                </p>
+            </section>
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------- fasting */
+
+function FastingPanel({ city, method, asrHanafi }: { city: City; method: Method; asrHanafi: boolean }) {
+    const [now] = useState(() => new Date());
+    const hijri = hijriOf(now, city.tz);
+    const parts = localParts(now, city.tz);
+    const timings = timingsFor(city.lat, city.lng, method, asrHanafi, parts);
+    const fajr = timings.find((timing) => timing.key === 'fajr');
+    const maghrib = timings.find((timing) => timing.key === 'maghrib');
+    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: city.tz, weekday: 'short' }).format(now);
+    const isRamadan = hijri.m === 9;
+    const isWhiteDays = hijri.d >= 13 && hijri.d <= 15;
+    const isMondayThursday = weekday === 'Mon' || weekday === 'Thu';
+    const status = isRamadan ? 'صيام رمضان' : isWhiteDays ? 'الأيام البيض' : isMondayThursday ? 'الاثنين والخميس' : 'مفيش صيام مؤكد';
+    const length = fajr && maghrib ? Math.round((maghrib.at.getTime() - fajr.at.getTime()) / 60000) : 0;
+    const fajrClock = fajr ? clock12(fajr.at, city.tz) : null;
+    const maghribClock = maghrib ? clock12(maghrib.at, city.tz) : null;
+
+    return (
+        <div className="screen">
+            <ScreenHead title="الصيام" subtitle={hijriLabel(hijri)} />
+            <section className="sheet">
+                <div className="fast-card">
+                    <span className="fast-status">{status}</span>
+                    <p className="fast-line">
+                        الفجر {fajrClock ? `${fajrClock.time} ${fajrClock.suffix}` : '—'} · المغرب{' '}
+                        {maghribClock ? `${maghribClock.time} ${maghribClock.suffix}` : '—'}
+                    </p>
+                    <p className="fast-line">
+                        طول الصيام حوالي <bdi>{Math.floor(length / 60)}</bdi> ساعة و<bdi>{length % 60}</bdi> دقيقة
+                    </p>
+                </div>
+                <p className="block-label">الصيام المسنون</p>
+                <ul className="plain-list">
+                    <li>الاثنين والخميس من كل أسبوع.</li>
+                    <li>الأيام البيض: 13 و14 و15 من الشهر الهجري.</li>
+                    <li>ستة أيام من شوال بعد رمضان.</li>
+                    <li>يوم عرفة لغير الحاج، ويوم عاشوراء ويوم قبله.</li>
+                </ul>
+                <p className="note">
+                    دي الأيام المشهورة في السنة، والتفاصيل والفروق بين المذاهب اسأل عنها شيخك. المواقيت هنا محسوبة فلكيًا على
+                    الجهاز.
+                </p>
+            </section>
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------- adhan */
+
+function AdhanScreen({ timing, city, onClose }: { timing: Timing; city: City; onClose: () => void }) {
+    const clock = clock12(timing.at, city.tz);
+    return (
+        <div className="adhan" role="dialog" aria-modal="true" aria-label={`وقت صلاة ${timing.name}`}>
+            <div className="adhan-art">
+                <MosqueScene />
+            </div>
+            <div className="adhan-top">
+                <button type="button" className="round-btn" onClick={onClose} aria-label="إغلاق">
+                    <CloseIcon />
+                </button>
+                <span className="adhan-city">{city.name}</span>
+            </div>
+            <div className="adhan-body">
+                <p className="adhan-kicker">حان الآن وقت صلاة</p>
+                <p className="adhan-time">
+                    <bdi>{clock.time}</bdi>
+                    <span className="adhan-suffix">{clock.suffix}</span>
+                </p>
+                <p className="adhan-name">{timing.name}</p>
+                <button type="button" className="pill-primary" onClick={onClose}>
+                    صلّ الآن
+                </button>
+                <div className="adhan-actions">
+                    <NavLink to="/qibla" className="pill-ghost" onClick={onClose}>
+                        القبلة
+                    </NavLink>
+                    <NavLink to="/quran" className="pill-ghost" onClick={onClose}>
+                        القرآن
+                    </NavLink>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* ---------------------------------------------------------------- shell */
+
+export default function App() {
+    const [cityId, setCityId, citySaved] = useStored<string>('deen.city.v1', DEFAULT_CITY.id);
+    const [methodId, setMethodId, methodSaved] = useStored<MethodId>('deen.method.v1', 'egypt');
+    const [asrId, setAsrId, asrSaved] = useStored<'standard' | 'hanafi'>('deen.asr.v1', 'standard');
+    const [theme, setTheme, themeSaved] = useStored<Theme>('deen.theme.v1', forcedTheme() ?? 'dark');
+    const [reminders, setReminders, reminderSaved] = useStored<Record<string, boolean>>('deen.reminders.v1', {
+        fajr: true,
+        dhuhr: true,
+        asr: true,
+        maghrib: true,
+        isha: true,
+    });
+    const [geminiKey, setGeminiKey, geminiSaved] = useStored<string>('deen.gemini.key.v1', '');
+    const [workerUrl, setWorkerUrl, workerSaved] = useStored<string>('deen.ai.worker.v1', DEFAULT_WORKER);
+    const [adhanSound, setAdhanSound, adhanSaved] = useStored<'full' | 'short' | 'silent'>('deen.adhan.sound.v1', 'full');
+    const [locMode, setLocMode, locModeSaved] = useStored<'auto' | 'city'>('deen.loc.mode.v1', 'auto');
+    const [locAsked, setLocAsked] = useStored<boolean>('deen.loc.asked.v1', false);
+    const device = useDeviceLocation();
+    const [splash, setSplash] = useState(true);
+    const favorites = useFavorites();
+    const [help, setHelp] = useState(false);
+    const [adhan, setAdhan] = useState<Timing | null>(null);
+    const [now, setNow] = useState(() => new Date());
+    const fired = useRef<Set<string>>(new Set());
+
+    const chosen = CITIES.find((entry) => entry.id === cityId) ?? DEFAULT_CITY;
+    const place: Place =
+        locMode === 'auto' && device.fix
+            ? placeFromFix(device.fix, chosen.tz)
+            : { ...chosen, source: 'city' };
+    const loc: LocProps = {
+        status: device.status,
+        message: device.message,
+        mode: locMode,
+        note:
+            device.status === 'device' && device.fix
+                ? `المواقيت والقبلة على إحداثيات موبايلك: ${device.fix.lat.toFixed(4)}، ${device.fix.lng.toFixed(4)} بدقة حوالي ${device.fix.accuracy} متر، والتوقيت بتوقيت الجهاز.`
+                : device.message || 'لسه مجبناش موقعك. لو سمحت للموبايل، المواقيت هتتحسب على مكانك بالظبط بدل المدينة.',
+        showPrompt: locMode === 'auto' && (device.status === 'denied' || device.status === 'error' || !locAsked),
+        onAsk: () => {
+            if (locMode === 'auto' && locModeSaved.ready) setLocMode('auto');
+            setLocAsked(true);
+            device.ask();
+        },
+        onDismiss: () => setLocAsked(true),
+        setMode: (next) => {
+            if (locModeSaved.ready) setLocMode(next);
+        },
+    };
+    const method = METHODS.find((entry) => entry.id === methodId) ?? METHODS[0];
+    const asrHanafi = asrId === 'hanafi';
+
+    useEffect(() => {
+        document.documentElement.setAttribute('data-theme', theme);
+    }, [theme]);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => setSplash(false), 1700);
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(new Date()), 1000);
+        return () => window.clearInterval(id);
+    }, []);
+
+    const today = localParts(now, place.tz);
+    const todayKey = dayKey(today);
+    const todayTimings = useMemo(
+        () => timingsFor(place.lat, place.lng, method, asrHanafi, today),
+        [place.lat, place.lng, method.id, asrHanafi, today.y, today.m, today.d],
+    );
+
+    useEffect(() => {
+        for (const timing of todayTimings) {
+            if (!REMINDABLE.includes(timing.key) || !reminders[timing.key]) continue;
+            const stamp = `${todayKey}:${timing.key}`;
+            const since = now.getTime() - timing.at.getTime();
+            if (since >= 0 && since < 60000 && !fired.current.has(stamp)) {
+                fired.current.add(stamp);
+                setAdhan(timing);
+            }
+        }
+    }, [now, todayTimings, reminders, todayKey]);
+
+    useEffect(() => {
+        const bridge = (window as unknown as { AndroidBridge?: { setLocation?: (lat: number, lng: number) => void; clearLocation?: () => void } }).AndroidBridge;
+        if (!bridge) return;
+        try {
+            if (place.source === 'device' && typeof bridge.setLocation === 'function') bridge.setLocation(place.lat, place.lng);
+            else if (typeof bridge.clearLocation === 'function') bridge.clearLocation();
+        } catch {
+            // A bridge that throws is not fatal.
+        }
+    }, [place.lat, place.lng, place.source]);
+
+    useEffect(() => {
+        publishSchedule(buildSchedule(place, method, asrHanafi, new Date(), 7, { sound: adhanSound, prayers: reminders }));
+    }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, todayKey, adhanSound, reminders]);
+
+    const storageNote = [geminiSaved.message, workerSaved.message, locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, themeSaved.message, reminderSaved.message]
+        .filter(Boolean)
+        .join(' ');
+
+    return (
+        <FileCard dir="rtl" lang="ar">
+            <div className="app" data-theme={theme}>
+            <Splash done={!splash} />
+            <PatternBackdrop />
+            <div className="appbar">
+                <Header title="واسلاماه" fact={place.name} />
+                <button
+                    type="button"
+                    className="appbar-help"
+                    aria-expanded={help}
+                    aria-label="مساعدة"
+                    onClick={() => setHelp(!help)}
+                >
+                    ؟
+                </button>
+            </div>
+
+            {help ? (
+                <div className="help-card">
+                    <div className="help-head">
+                        <p className="help-title">إزاي تستخدم واسلاماه</p>
+                        <button type="button" className="round-btn dark" onClick={() => setHelp(false)} aria-label="إغلاق">
+                            <CloseIcon size={18} />
+                        </button>
+                    </div>
+                    <ul className="help-list">
+                        <li>الرئيسية: مواقيت النهاردة، ودوس على جرس أي صلاة تشغّل تنبيهها.</li>
+                        <li>السهمين جنب التاريخ بيغيّروا يوم المواقيت.</li>
+                        <li>القبلة: الزاوية من الشمال، وزرار البوصلة بيخلي السهم يتحرك مع الموبايل.</li>
+                        <li>الأذكار من الرئيسية، والتسبيح والتقويم والصيام من المزيد.</li>
+                        <li>الإعدادات: المدينة، طريقة الحساب، والوضع الفاتح أو الغامق.</li>
+                    </ul>
+                </div>
+            ) : null}
+
+            <Routes>
+                <Route path="/" element={<HomePanel city={place} method={method} asrHanafi={asrHanafi} now={now} loc={loc} />} />
+                <Route
+                    path="/prayers"
+                    element={
+                        <PrayerTimesPanel
+                            city={place}
+                            method={method}
+                            asrHanafi={asrHanafi}
+                            now={now}
+                            reminders={reminders}
+                            setReminders={setReminders}
+                            reminderReady={reminderSaved.ready}
+                            loc={loc}
+                        />
+                    }
+                />
+                <Route path="/more" element={<MoreScreen />} />
+                <Route path="/favorites" element={<FavoritesScreen fav={favorites} />} />
+                <Route path="/articles" element={<ArticlesScreen fav={favorites} />} />
+                <Route path="/stories" element={<StoriesScreen />} />
+                <Route path="/quotes" element={<QuotesScreen fav={favorites} />} />
+                <Route path="/reminder" element={<ReminderScreen />} />
+                <Route path="/share" element={<ShareScreen />} />
+                <Route path="/about" element={<AboutScreen />} />
+                <Route path="/qibla" element={<QiblaPanel city={place} />} />
+                <Route path="/quran" element={<QuranPanel fav={favorites} />} />
+                <Route path="/ask" element={<AskPanel fav={favorites} apiKey={geminiKey} workerUrl={workerUrl} />} />
+                <Route path="/hadith" element={<HadithPanel />} />
+                <Route path="/settings" element={<SettingsPanel
+                    place={place}
+                    cityId={cityId}
+                    setCityId={(next) => {
+                        if (citySaved.ready) setCityId(next);
+                        if (locModeSaved.ready) setLocMode('city');
+                    }}
+                    method={method}
+                    setMethodId={(next) => {
+                        if (methodSaved.ready) setMethodId(next);
+                    }}
+                    asrHanafi={asrHanafi}
+                    setAsrId={(next) => {
+                        if (asrSaved.ready) setAsrId(next);
+                    }}
+                    theme={theme}
+                    setTheme={(next) => {
+                        if (themeSaved.ready) setTheme(next);
+                    }}
+                    onPreviewAdhan={() => setAdhan(todayTimings.find((timing) => timing.key === 'dhuhr') ?? todayTimings[0])}
+                    storageNote={storageNote}
+                    loc={loc}
+                    geminiKey={geminiKey}
+                    workerUrl={workerUrl}
+                    setWorkerUrl={(next) => {
+                        if (workerSaved.ready) setWorkerUrl(next);
+                    }}
+                    setGeminiKey={(next) => {
+                        if (geminiSaved.ready) setGeminiKey(next);
+                    }}
+                    reminders={reminders}
+                    setReminders={(next) => {
+                        if (reminderSaved.ready) setReminders(next);
+                    }}
+                    reminderReady={reminderSaved.ready}
+                    adhanSound={adhanSound}
+                    setAdhanSound={(next) => {
+                        if (adhanSaved.ready) setAdhanSound(next);
+                    }}
+                />} />
+                <Route path="/adhkar" element={<AdhkarPanel city={place} />} />
+                <Route path="/tasbeeh" element={<TasbeehPanel />} />
+                <Route path="/calendar" element={<CalendarPanel city={place} method={method} asrHanafi={asrHanafi} />} />
+                <Route path="/fasting" element={<FastingPanel city={place} method={method} asrHanafi={asrHanafi} />} />
+            </Routes>
+
+            <nav className="tabbar" aria-label="أقسام التطبيق">
+                <Tab to="/" name="home" label="الرئيسية" />
+                <Tab to="/favorites" name="favorites" label="المفضلة" />
+                <Tab to="/more" name="more" label="المزيد" />
+            </nav>
+
+            {adhan ? <AdhanScreen timing={adhan} city={place} onClose={() => setAdhan(null)} /> : null}
+            </div>
+        </FileCard>
+    );
+}
+
+function Tab({ to, name, label }: { to: string; name: TabName; label: string }) {
+    return (
+        <NavLink to={to} end={to === '/'} className="tab">
+            <span className="tab-icon">
+                <TabIcon name={name} />
+            </span>
+            <span className="tab-label">{label}</span>
+        </NavLink>
+    );
+}
