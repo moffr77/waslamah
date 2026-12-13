@@ -425,8 +425,8 @@ export function SettingsPanel({
                         {sheet === 'asr' ? (
                             <div className="opt-list">
                                 {[
-                                    { id: 'standard' as const, label: 'الجمهور', hint: 'الظل مثل الشيء' },
-                                    { id: 'hanafi' as const, label: 'الحنفي', hint: 'الظل ضعف الشيء' },
+                                    { id: 'standard' as const, label: 'الجمهور', hint: 'الظل مثل الشيء · زي الهيئة المصرية' },
+                                    { id: 'hanafi' as const, label: 'الحنفي', hint: 'الظل ضعف الشيء · العصر متأخر حوالي ٤٠ دقيقة' },
                                 ].map((entry) => (
                                     <button
                                         key={entry.id}

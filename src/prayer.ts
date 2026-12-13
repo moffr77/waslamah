@@ -114,8 +114,9 @@ function solarHours({ lat, lng, method, asrHanafi, parts }: SolarInput): Record<
 }
 
 /**
- * Prayer start times for one local date. Starts are rounded up to the next
- * minute so the app never shows a prayer as entered before it has.
+ * Prayer start times for one local date. Every time is rounded to the nearest
+ * minute, the way the Egyptian General Authority of Survey times that Google
+ * shows for Egypt are published, so the two agree to the minute.
  */
 export function timingsFor(
     lat: number,
@@ -129,7 +130,7 @@ export function timingsFor(
     const order: PrayerKey[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
     return order.map((key) => {
         const hoursValue = hours[key];
-        const rounded = key === 'sunrise' ? Math.round(hoursValue * 60) : Math.ceil(hoursValue * 60);
+        const rounded = Math.round(hoursValue * 60);
         return { key, name: PRAYER_NAMES[key], at: new Date(midnightUtc + rounded * 60 * 1000) };
     });
 }

@@ -344,6 +344,9 @@ function PrayerTimesPanel({
                 <p className="sheet-caption">
                     {offset === 0 ? 'دوس على الجرس تشغّل تنبيه الصلاة' : `مواقيت ${dayLabel(viewDate, city.tz)}`}
                 </p>
+                <p className="sheet-caption">
+                    {method.label} · العصر {asrHanafi ? 'على مذهب الحنفي' : 'على مذهب الجمهور'}
+                </p>
                 </> : null}
             </section>
         </div>
@@ -1039,6 +1042,12 @@ export default function App() {
     const [cityId, setCityId, citySaved] = useStored<string>('deen.city.v1', DEFAULT_CITY.id);
     const [methodId, setMethodId, methodSaved] = useStored<MethodId>('deen.method.v1', 'egypt');
     const [asrId, setAsrId, asrSaved] = useStored<'standard' | 'hanafi'>('deen.asr.v1', 'standard');
+    // One-time reset of the Asr madhab. An earlier build could leave "الحنفي"
+    // stored, and then Asr ran about 40 minutes late for Egypt: the Egyptian
+    // General Authority method that Google shows uses the majority rule (shadow
+    // one), not the Hanafi one. Everyone starts on the majority rule once, then
+    // the setting is the user's own again.
+    const [asrReset, setAsrReset, asrResetSaved] = useStored<boolean>('deen.asr.reset.v1', false);
     const [theme, setTheme, themeSaved] = useStored<Theme>('deen.theme.v1', forcedTheme() ?? 'dark');
     const [reminders, setReminders, reminderSaved] = useStored<Record<string, boolean>>('deen.reminders.v1', {
         fajr: true,
@@ -1084,6 +1093,12 @@ export default function App() {
     };
     const method = METHODS.find((entry) => entry.id === methodId) ?? METHODS[0];
     const asrHanafi = asrId === 'hanafi';
+
+    useEffect(() => {
+        if (asrReset || !asrSaved.ready || !asrResetSaved.ready) return;
+        setAsrReset(true);
+        if (asrId === 'hanafi') setAsrId('standard');
+    }, [asrReset, asrSaved.ready, asrResetSaved.ready, asrId]);
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
