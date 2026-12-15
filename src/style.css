@@ -2706,7 +2706,7 @@ body { overflow-x: hidden; }
 
 .appbar .file-title { font-size: 19px; letter-spacing: 0.2px; }
 
-.screen { animation: screen-in 0.24s ease both; }
+.screen { animation: screen-in 0.24s ease; }
 @keyframes screen-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .screen { animation: none; } }
 
@@ -3374,3 +3374,30 @@ html.is-reading .reader-bar {
     direction: ltr;
 }
 .rem-row .mini-switch { appearance: none; border: 0; cursor: pointer; flex: none; }
+
+/* per-prayer adhan choice inside the settings sheet */
+.per-prayer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.per-prayer:last-child {
+    border-bottom: 0;
+}
+
+.per-prayer-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    color: var(--ink);
+}
+
+.per-prayer .seg {
+    width: 168px;
+    flex: 0 0 auto;
+}

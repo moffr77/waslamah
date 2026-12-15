@@ -9,6 +9,7 @@ import type { FavoritesApi } from './favorites';
 import { GoldIcon } from './GoldIcon';
 import { Chevron, CloseIcon } from './icons';
 import { STORIES } from './data/stories';
+import { APP_VERSION } from './version';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const digits = (value: number) =>
@@ -519,7 +520,7 @@ export function AboutScreen() {
         <div className="screen">
             <header className="screen-head">
                 <h2 className="screen-title">حول التطبيق</h2>
-                <p className="screen-sub">واسلاماه 1.3</p>
+                <p className="screen-sub">{`واسلاماه ${APP_VERSION}`}</p>
             </header>
             <section className="sheet">
                 <article className="frame src-card">

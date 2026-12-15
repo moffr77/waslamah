@@ -7,15 +7,23 @@ import type { Theme } from './theme';
 import { Chevron, CloseIcon, PrayerGlyph } from './icons';
 import { DEFAULT_REMINDERS, saveReminders, type Reminder } from './reminders';
 import { useStored } from './storage';
+import { APP_VERSION } from './version';
 
 const REMINDABLE: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 type SoundId = 'full' | 'short' | 'silent';
 
-const SOUNDS: { id: SoundId; label: string; hint: string }[] = [
-    { id: 'full', label: 'أذان كامل', hint: 'الأذان كامل بصوت مؤذن' },
-    { id: 'short', label: 'تنبيه قصير', hint: 'تنبيه قصير من غير أذان' },
-    { id: 'silent', label: 'صامت', hint: 'إشعار بدون صوت' },
+const SOUNDS: { id: SoundId; label: string; short: string; hint: string }[] = [
+    { id: 'full', label: 'أذان كامل', short: 'كامل', hint: 'الأذان كامل بصوت مؤذن' },
+    { id: 'short', label: 'تنبيه قصير', short: 'قصير', hint: 'تنبيه قصير من غير أذان' },
+    { id: 'silent', label: 'صامت', short: 'صامت', hint: 'إشعار بدون صوت' },
+];
+
+const PREALERTS: { value: number; label: string; hint: string }[] = [
+    { value: 0, label: 'مقفول', hint: 'مفيش تنبيه قبل الأذان' },
+    { value: 5, label: '٥ دقايق', hint: 'تنبيه هادي قبل الصلاة بخمس دقايق' },
+    { value: 10, label: '١٠ دقايق', hint: 'تنبيه هادي قبل الصلاة بعشر دقايق' },
+    { value: 15, label: '١٥ دقيقة', hint: 'تنبيه هادي قبل الصلاة بربع ساعة' },
 ];
 
 const ADHAN_SAMPLE = './adhan.mp3';
@@ -114,6 +122,10 @@ export function SettingsPanel({
     reminderReady,
     adhanSound,
     setAdhanSound,
+    adhanByPrayer,
+    setAdhanByPrayer,
+    prealert,
+    setPrealert,
     onPreviewAdhan,
 }: {
     place: Place;
@@ -132,9 +144,13 @@ export function SettingsPanel({
     reminderReady: boolean;
     adhanSound: SoundId;
     setAdhanSound: (next: SoundId) => void;
+    adhanByPrayer: Record<string, SoundId>;
+    setAdhanByPrayer: (next: Record<string, SoundId>) => void;
+    prealert: number;
+    setPrealert: (next: number) => void;
     onPreviewAdhan: () => void;
 }) {
-    const [sheet, setSheet] = useState<null | 'city' | 'method' | 'asr' | 'sound'>(null);
+    const [sheet, setSheet] = useState<null | 'city' | 'method' | 'asr' | 'sound' | 'perPrayer' | 'prealert'>(null);
     const [dailyReminders, setDailyReminders] = useStored<Reminder[]>('deen.reminders.v1', DEFAULT_REMINDERS);
     const patchReminder = (id: string, patch: Partial<Reminder>) => {
         const next = dailyReminders.map((item) => (item.id === id ? { ...item, ...patch } : item));
@@ -300,6 +316,22 @@ export function SettingsPanel({
                         <Chevron dir="start" size={16} />
                     </span>
                 </button>
+                <button type="button" className="set-row" onClick={() => setSheet('perPrayer')}>
+                    <span className="set-row-label">أذان كل صلاة</span>
+                    <span className="set-row-value">
+                        {REMINDABLE.every((key) => (adhanByPrayer[key] ?? adhanSound) === adhanSound)
+                            ? 'زي الافتراضي'
+                            : 'مخصص لكل صلاة'}
+                        <Chevron dir="start" size={16} />
+                    </span>
+                </button>
+                <button type="button" className="set-row" onClick={() => setSheet('prealert')}>
+                    <span className="set-row-label">تنبيه قبل الصلاة</span>
+                    <span className="set-row-value">
+                        {prealert > 0 ? PREALERTS.find((entry) => entry.value === prealert)?.label ?? `${prealert} دقيقة` : 'مقفول'}
+                        <Chevron dir="start" size={16} />
+                    </span>
+                </button>
                 <button type="button" className="btn is-ghost" onClick={testSound}>
                     {playing ? 'بيشتغل…' : 'جرّب التنبيه'}
                 </button>
@@ -351,7 +383,7 @@ export function SettingsPanel({
                 </p>
             </Card>
 
-            <Card icon="info" title="عن التطبيق" sub="واسلاماه 1.1">
+            <Card icon="info" title="عن التطبيق" sub={`واسلاماه ${APP_VERSION}`}>
                 <p className="set-note">
                     <b>واسلاماه</b> — مواقيت الصلاة والقبلة والأذكار والقرآن والتفسير والحديث في تطبيق واحد، وفيه سؤال وجواب من
                     المصادر. بتشتغل من غير حساب، والمواقيت والقبلة والتاريخ الهجري والبحث كله بيتحسب على الجهاز.
@@ -373,7 +405,17 @@ export function SettingsPanel({
                     <div className="sheet-card">
                         <div className="sheet-head">
                             <span className="sheet-title">
-                                {sheet === 'city' ? 'المدينة' : sheet === 'method' ? 'طريقة الحساب' : sheet === 'asr' ? 'وقت العصر' : 'صوت الأذان'}
+                                {sheet === 'city'
+                                    ? 'المدينة'
+                                    : sheet === 'method'
+                                      ? 'طريقة الحساب'
+                                      : sheet === 'asr'
+                                        ? 'وقت العصر'
+                                        : sheet === 'perPrayer'
+                                          ? 'أذان كل صلاة'
+                                          : sheet === 'prealert'
+                                            ? 'تنبيه قبل الصلاة'
+                                            : 'صوت الأذان'}
                             </span>
                             <button type="button" className="round-btn dark" onClick={() => setSheet(null)} aria-label="إغلاق">
                                 <CloseIcon size={18} />
@@ -442,6 +484,63 @@ export function SettingsPanel({
                                             <span className="opt-hint">{entry.hint}</span>
                                         </span>
                                         {(asrHanafi ? 'hanafi' : 'standard') === entry.id ? <span className="opt-check">✓</span> : null}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : null}
+
+                        {sheet === 'perPrayer' ? (
+                            <>
+                                <p className="set-note">اختار لكل صلاة: أذان كامل، تنبيه قصير، أو صامت (إشعار بس).</p>
+                                {REMINDABLE.map((key) => {
+                                    const chosen = adhanByPrayer[key] ?? adhanSound;
+                                    return (
+                                        <div className="per-prayer" key={key}>
+                                            <span className="per-prayer-head">
+                                                <PrayerGlyph kind={key} size={16} />
+                                                {PRAYER_NAMES[key]}
+                                            </span>
+                                            <div className="seg" role="group" aria-label={`صوت أذان ${PRAYER_NAMES[key]}`}>
+                                                {SOUNDS.map((entry) => (
+                                                    <button
+                                                        key={entry.id}
+                                                        type="button"
+                                                        className={`seg-btn${chosen === entry.id ? ' is-on' : ''}`}
+                                                        aria-pressed={chosen === entry.id}
+                                                        onClick={() => {
+                                                            const next = { ...adhanByPrayer };
+                                                            if (entry.id === adhanSound) delete next[key];
+                                                            else next[key] = entry.id;
+                                                            setAdhanByPrayer(next);
+                                                        }}
+                                                    >
+                                                        {entry.short}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </>
+                        ) : null}
+
+                        {sheet === 'prealert' ? (
+                            <div className="opt-list">
+                                {PREALERTS.map((entry) => (
+                                    <button
+                                        key={entry.value}
+                                        type="button"
+                                        className={`opt-row${prealert === entry.value ? ' is-on' : ''}`}
+                                        onClick={() => {
+                                            setPrealert(entry.value);
+                                            setSheet(null);
+                                        }}
+                                    >
+                                        <span>
+                                            {entry.label}
+                                            <span className="opt-hint">{entry.hint}</span>
+                                        </span>
+                                        {prealert === entry.value ? <span className="opt-check">✓</span> : null}
                                     </button>
                                 ))}
                             </div>

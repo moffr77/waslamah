@@ -15,7 +15,14 @@ export type ScheduleDay = { date: string; times: ScheduleTime[] };
 
 // 'none' is what the APK wrapper reads as "no sound at all"; it treats a
 // missing sound field as 'full', so the app always states it explicitly.
-export type NotifySettings = { sound: 'full' | 'short' | 'none'; prayers: Record<string, boolean> };
+// `sounds` overrides `sound` per prayer, and `prealert` is the quiet reminder
+// that fires that many minutes before the adhan (0 turns it off).
+export type NotifySettings = {
+    sound: 'full' | 'short' | 'none';
+    prayers: Record<string, boolean>;
+    sounds?: Record<string, 'full' | 'short' | 'none'>;
+    prealert?: number;
+};
 
 export type PrayerSchedule = {
     app: 'waslamah';

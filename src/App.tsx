@@ -1057,6 +1057,8 @@ export default function App() {
         isha: true,
     });
     const [adhanSound, setAdhanSound, adhanSaved] = useStored<'full' | 'short' | 'silent'>('deen.adhan.sound.v1', 'full');
+    const [adhanByPrayer, setAdhanByPrayer, byPrayerSaved] = useStored<Record<string, 'full' | 'short' | 'silent'>>('deen.adhan.byprayer.v1', {});
+    const [prealert, setPrealert, prealertSaved] = useStored<number>('deen.prealert.v1', 0);
     const [locMode, setLocMode, locModeSaved] = useStored<'auto' | 'city'>('deen.loc.mode.v1', 'auto');
     const [locAsked, setLocAsked] = useStored<boolean>('deen.loc.asked.v1', false);
     const device = useDeviceLocation();
@@ -1145,13 +1147,20 @@ export default function App() {
     }, [place.lat, place.lng, place.source]);
 
     useEffect(() => {
+        const sounds: Record<string, 'full' | 'short' | 'none'> = {};
+        for (const key of REMINDABLE) {
+            const chosen = adhanByPrayer[key] ?? adhanSound;
+            sounds[key] = chosen === 'silent' ? 'none' : chosen;
+        }
         publishSchedule(
             buildSchedule(place, method, asrHanafi, new Date(), 7, {
                 sound: adhanSound === 'silent' ? 'none' : adhanSound,
                 prayers: reminders,
+                sounds,
+                prealert,
             }),
         );
-    }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, todayKey, adhanSound, reminders]);
+    }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, todayKey, adhanSound, adhanByPrayer, reminders, prealert]);
 
     const storageNote = [locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, themeSaved.message, reminderSaved.message]
         .filter(Boolean)
@@ -1256,6 +1265,14 @@ export default function App() {
                     adhanSound={adhanSound}
                     setAdhanSound={(next) => {
                         if (adhanSaved.ready) setAdhanSound(next);
+                    }}
+                    adhanByPrayer={adhanByPrayer}
+                    setAdhanByPrayer={(next) => {
+                        if (byPrayerSaved.ready) setAdhanByPrayer(next);
+                    }}
+                    prealert={prealert}
+                    setPrealert={(next) => {
+                        if (prealertSaved.ready) setPrealert(next);
                     }}
                 />} />
                 <Route path="/adhkar" element={<AdhkarPanel city={place} />} />
