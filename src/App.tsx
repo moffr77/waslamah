@@ -207,7 +207,7 @@ function PrayerTimesPanel({
     loc: LocProps;
 }) {
     const [offset, setOffset] = useState(0);
-    const [showTimes, setShowTimes] = useState(false);
+    const [showTimes, setShowTimes] = useState(true);
     const today = localParts(now, city.tz);
     const todayKey = dayKey(today);
 
@@ -300,7 +300,7 @@ function PrayerTimesPanel({
                 {showTimes ? <>
                 <HijriPill
                     hijri={{
-                        label: hijriLabel(hijri),
+                        label: hijriLabel(hijriOf(viewDate, city.tz)),
                         sub: offset === 0 ? 'النهاردة' : dayLabel(viewDate, city.tz),
                     }}
                     offset={offset}
@@ -596,7 +596,7 @@ function AdhkarPanel({ city }: { city: City }) {
                             <span className="progress-fill" style={{ width: `${Math.round((done / total) * 100)}%` }} />
                         </span>
                         <span className="progress-text">
-                            <bdi>{done}</bdi> من <bdi>{total}</bdi>
+                            <bdi>{arDigits(done)}</bdi> من <bdi>{arDigits(total)}</bdi>
                         </span>
                     </div>
 
@@ -615,8 +615,8 @@ function AdhkarPanel({ city }: { city: City }) {
                                         aria-label={`عدّاد الذكر، ${count} من ${item.repeat}`}
                                     >
                                         <span className="counter-value">
-                                            <bdi>{count}</bdi>
-                                            <span className="counter-of">/ {item.repeat}</span>
+                                            <bdi>{arDigits(count)}</bdi>
+                                            <span className="counter-of">/ {arDigits(item.repeat)}</span>
                                         </span>
                                         <span className="counter-hint">{complete ? 'تم' : 'دوس'}</span>
                                     </button>
@@ -724,10 +724,10 @@ function TasbeehPanel() {
 
                 <button type="button" className="tap-area" onClick={tap} aria-label="عدّ التسبيح">
                     <span className="tap-count" dir="ltr">
-                        {count} / {target > 0 ? target : '∞'}
+                        {arDigits(count)} / {target > 0 ? arDigits(target) : '∞'}
                     </span>
                     <span className="tap-rounds">
-                        الجولات: <bdi>{rounds}</bdi>
+                        الجولات: <bdi>{arDigits(rounds)}</bdi>
                     </span>
                     <span className="beads" aria-hidden="true">
                         {Array.from({ length: beads }, (_, index) => (
@@ -738,7 +738,7 @@ function TasbeehPanel() {
 
                 <Chips
                     label="الهدف"
-                    options={TARGETS.map((value) => ({ value, label: value === 0 ? 'بلا هدف' : String(value) }))}
+                    options={TARGETS.map((value) => ({ value, label: value === 0 ? 'بلا هدف' : arDigits(value) }))}
                     value={target}
                     onChange={(next) => {
                         if (!saved.ready) return;
@@ -783,7 +783,7 @@ function TasbeehPanel() {
                 </div>
 
                 <p className="note">
-                    إجمالي النهاردة <bdi>{total}</bdi> تسبيحة. العدد محفوظ على الجهاز.
+                    إجمالي النهاردة <bdi>{arDigits(total)}</bdi> تسبيحة. العدد محفوظ على الجهاز.
                 </p>
             </section>
         </div>
