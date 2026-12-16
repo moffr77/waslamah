@@ -36,6 +36,7 @@ import { hijriLabel, hijriOf } from './hijri';
 import {
     METHODS,
     arabicClock,
+    arDigits,
     dayKey,
     distanceToKaaba,
     formatClock,
@@ -95,13 +96,13 @@ function clock12(at: Date, timeZone: string): { time: string; suffix: string } {
     const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
     const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
     const period = (parts.find((part) => part.type === 'dayPeriod')?.value ?? 'am').toLowerCase();
-    return { time: `${hour}:${minute}`, suffix: period.startsWith('p') ? 'م' : 'ص' };
+    return { time: arDigits(`${hour}:${minute}`), suffix: period.startsWith('p') ? 'م' : 'ص' };
 }
 
 function dayLabel(at: Date, timeZone: string): string {
     const parts = localParts(at, timeZone);
     const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(at);
-    return `${WEEKDAYS[weekday] ?? ''} ${parts.d} ${MONTHS[parts.m - 1]}`;
+    return `${WEEKDAYS[weekday] ?? ''} ${arDigits(parts.d)} ${MONTHS[parts.m - 1]}`;
 }
 
 function shiftParts(parts: DayParts, days: number): DayParts {
@@ -483,19 +484,19 @@ function QiblaPanel({ city }: { city: City }) {
                 <div className="facts">
                     <div className="fact">
                         <span className="fact-value">
-                            <bdi>{Math.round(distance).toLocaleString('en-US')}</bdi> كم
+                            <bdi>{arDigits(Math.round(distance).toLocaleString('en-US'))}</bdi> كم
                         </span>
                         <span className="fact-label">المسافة للكعبة</span>
                     </div>
                     <div className="fact">
                         <span className="fact-value">
-                            <bdi>{Math.round(bearing)}°</bdi>
+                            <bdi>{arDigits(Math.round(bearing))}°</bdi>
                         </span>
                         <span className="fact-label">اتجاه القبلة</span>
                     </div>
                     <div className="fact">
                         <span className="fact-value">
-                            <bdi>{heading === null ? '—' : `${Math.round(heading)}°`}</bdi>
+                            <bdi>{heading === null ? '—' : `${arDigits(Math.round(heading))}°`}</bdi>
                         </span>
                         <span className="fact-label">زاوية الجهاز</span>
                     </div>
@@ -862,10 +863,10 @@ function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method
                     </button>
                     <span className="month-label">
                         <span>
-                            {monthName} {selected.y}
+                            {monthName} {arDigits(selected.y)}
                         </span>
                         <span className="month-sub">
-                            <bdi>{hijri.d}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} <bdi>{hijri.y}</bdi>هـ
+                            <bdi>{arDigits(hijri.d)}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} <bdi>{arDigits(hijri.y)}</bdi>هـ
                         </span>
                     </span>
                     <button type="button" className="hijri-arrow" onClick={() => setOffset(offset + 7)} aria-label="الأسبوع اللي بعده">
@@ -886,10 +887,10 @@ function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method
                             >
                                 <span className="day-name">{day.weekday}</span>
                                 <span className="day-num">
-                                    <bdi>{day.parts.d}</bdi>
+                                    <bdi>{arDigits(day.parts.d)}</bdi>
                                 </span>
                                 <span className="day-hijri">
-                                    <bdi>{day.hijri.d}</bdi>
+                                    <bdi>{arDigits(day.hijri.d)}</bdi>
                                 </span>
                             </button>
                         );
@@ -920,7 +921,7 @@ function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method
                     <ul className="plain-list">
                         {occasions.map((entry) => (
                             <li key={entry.label}>
-                                <bdi>{entry.day}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} · {entry.label}
+                                <bdi>{arDigits(entry.day)}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} · {entry.label}
                             </li>
                         ))}
                     </ul>
@@ -936,7 +937,7 @@ function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method
                     </div>
                     <div className="fact">
                         <span className="fact-value">
-                            <bdi>{selected.d}</bdi> {monthName} <bdi>{selected.y}</bdi>
+                            <bdi>{arDigits(selected.d)}</bdi> {monthName} <bdi>{arDigits(selected.y)}</bdi>
                         </span>
                         <span className="fact-label">التقويم الميلادي</span>
                     </div>
@@ -979,13 +980,13 @@ function FastingPanel({ city, method, asrHanafi }: { city: City; method: Method;
                         {maghribClock ? `${maghribClock.time} ${maghribClock.suffix}` : '—'}
                     </p>
                     <p className="fast-line">
-                        طول الصيام حوالي <bdi>{Math.floor(length / 60)}</bdi> ساعة و<bdi>{length % 60}</bdi> دقيقة
+                        طول الصيام حوالي <bdi>{arDigits(Math.floor(length / 60))}</bdi> ساعة و<bdi>{arDigits(length % 60)}</bdi> دقيقة
                     </p>
                 </div>
                 <p className="block-label">الصيام المسنون</p>
                 <ul className="plain-list">
                     <li>الاثنين والخميس من كل أسبوع.</li>
-                    <li>الأيام البيض: 13 و14 و15 من الشهر الهجري.</li>
+                    <li>الأيام البيض: {arDigits(13)} و{arDigits(14)} و{arDigits(15)} من الشهر الهجري.</li>
                     <li>ستة أيام من شوال بعد رمضان.</li>
                     <li>يوم عرفة لغير الحاج، ويوم عاشوراء ويوم قبله.</li>
                 </ul>

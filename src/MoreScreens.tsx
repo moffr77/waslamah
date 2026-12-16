@@ -7,6 +7,7 @@ import { ayahText, loadHadith, loadTafsir, surahName, tafsirAt } from './corpus'
 import { searchCorpus, type Hit } from './search';
 import type { FavoritesApi } from './favorites';
 import { GoldIcon } from './GoldIcon';
+import { arDigits } from './prayer';
 import { Chevron, CloseIcon } from './icons';
 import { STORIES } from './data/stories';
 import { APP_VERSION } from './version';
@@ -87,7 +88,7 @@ export function useDailyQuote() {
         };
     }, [pick.surah, pick.ayah]);
     return {
-        ref: `${surahName(pick.surah)}: ${pick.ayah}`,
+        ref: `${surahName(pick.surah)}: ${arDigits(pick.ayah)}`,
         text: ayahText(pick.surah, pick.ayah),
         tafsir,
     };

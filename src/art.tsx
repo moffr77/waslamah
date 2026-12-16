@@ -1,3 +1,5 @@
+import { arDigits } from './prayer';
+
 // Background art, drawn as SVG so the bundle carries no image files.
 
 /* Tiled Islamic star lattice behind the whole app. */
@@ -179,7 +181,7 @@ export function MapStrip({ cityName, km, bearing }: { cityName: string; km: numb
             <g transform="translate(132 84)">
                 <rect x="0" y="0" width="78" height="24" rx="12" fill="var(--green)" />
                 <text x="39" y="16" className="map-chip" textAnchor="middle">
-                    {Math.round(km).toLocaleString('en-US')} كم · {Math.round(bearing)}°
+                    {arDigits(Math.round(km).toLocaleString('en-US'))} كم · {arDigits(Math.round(bearing))}°
                 </text>
             </g>
         </svg>

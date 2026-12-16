@@ -305,7 +305,7 @@ export function QuizScreen() {
                     <>
                         <article className="frame src-card">
                             <p className="src-text is-open">
-                                {QUESTIONS.length} سؤال في القرآن والسيرة والفقه، من ثوابت الدين، وكل إجابة معاها مصدرها.
+                                {digits(QUESTIONS.length)} سؤال في القرآن والسيرة والفقه، من ثوابت الدين، وكل إجابة معاها مصدرها.
                             </p>
                             <p className="src-note">أعلى نتيجة: {digits(best)} من ١٠</p>
                         </article>

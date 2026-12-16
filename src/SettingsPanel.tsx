@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Closing, TextField } from '@instinct/files';
 import { CITIES } from './cities';
-import { METHODS, PRAYER_NAMES, type Method, type MethodId, type PrayerKey } from './prayer';
+import { METHODS, PRAYER_NAMES, arDigits, type Method, type MethodId, type PrayerKey } from './prayer';
 import type { LocProps, Place } from './location';
 import type { Theme } from './theme';
 import { Chevron, CloseIcon, PrayerGlyph } from './icons';
@@ -12,6 +12,18 @@ import { APP_VERSION } from './version';
 const REMINDABLE: PrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 type SoundId = 'full' | 'short' | 'silent';
+
+type HealthInfo = {
+    exact?: boolean;
+    battery?: boolean;
+    notifications?: boolean;
+    android?: string;
+    scheduled?: number;
+    nextLabel?: string;
+    nextAt?: number;
+};
+
+type BridgeLike = { health?: () => string; status?: () => string; openSystem?: (what: string) => void; testAdhan?: (minutes: number) => void; stopAdhan?: () => void };
 
 const SOUNDS: { id: SoundId; label: string; short: string; hint: string }[] = [
     { id: 'full', label: 'أذان كامل', short: 'كامل', hint: 'الأذان كامل بصوت مؤذن' },
@@ -151,6 +163,28 @@ export function SettingsPanel({
     onPreviewAdhan: () => void;
 }) {
     const [sheet, setSheet] = useState<null | 'city' | 'method' | 'asr' | 'sound' | 'perPrayer' | 'prealert'>(null);
+    const [health, setHealth] = useState<HealthInfo | null>(null);
+    const bridge = typeof window === 'undefined' ? undefined : (window as unknown as { AndroidBridge?: BridgeLike }).AndroidBridge;
+    useEffect(() => {
+        if (!bridge) return;
+        const read = () => {
+            try {
+                const info: HealthInfo = {};
+                if (typeof bridge.health === 'function') Object.assign(info, JSON.parse(bridge.health() || '{}'));
+                if (typeof bridge.status === 'function') Object.assign(info, JSON.parse(bridge.status() || '{}'));
+                setHealth(info);
+            } catch {
+                setHealth({});
+            }
+        };
+        read();
+        window.addEventListener('focus', read);
+        document.addEventListener('visibilitychange', read);
+        return () => {
+            window.removeEventListener('focus', read);
+            document.removeEventListener('visibilitychange', read);
+        };
+    }, [bridge]);
     const [dailyReminders, setDailyReminders] = useStored<Reminder[]>('deen.reminders.v1', DEFAULT_REMINDERS);
     const patchReminder = (id: string, patch: Partial<Reminder>) => {
         const next = dailyReminders.map((item) => (item.id === id ? { ...item, ...patch } : item));
@@ -201,6 +235,23 @@ export function SettingsPanel({
         onPreviewAdhan();
     };
 
+    const openSystem = (what: string) => {
+        try {
+            bridge?.openSystem?.(what);
+        } catch {
+            // an old APK has no such bridge method; the note still explains the fix
+        }
+    };
+
+    const clockOf = (at?: number) => {
+        if (!at) return '';
+        try {
+            return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(new Date(at));
+        } catch {
+            return '';
+        }
+    };
+
     return (
         <div className="screen settings-screen">
             <header className="screen-head">
@@ -235,7 +286,7 @@ export function SettingsPanel({
                     <span className="place-meta">
                         {place.source === 'device'
                             ? `موقع الموبايل · دقة حوالي ${place.accuracy ?? 0} متر`
-                            : `المدينة المختارة · ${place.lat.toFixed(3)}، ${place.lng.toFixed(3)}`}
+                            : `المدينة المختارة · ${arDigits(place.lat.toFixed(3))}، ${arDigits(place.lng.toFixed(3))}`}
                     </span>
                 </div>
                 <div className="seg" role="group" aria-label="مصدر الموقع">
@@ -332,6 +383,52 @@ export function SettingsPanel({
                         <Chevron dir="start" size={16} />
                     </span>
                 </button>
+                {bridge ? (
+                    <div className="health">
+                        <p className="block-label">حالة الأذان على الموبايل</p>
+                        <div className="health-row">
+                            <span>منبهات مجدولة</span>
+                            <span className="health-val">{health ? String(health.scheduled ?? 0) : '…'}</span>
+                        </div>
+                        <div className="health-row">
+                            <span>الصلاة الجاية</span>
+                            <span className="health-val">
+                                {health?.nextLabel ? `${health.nextLabel} ${clockOf(health.nextAt)}` : health ? 'مفيش' : '…'}
+                            </span>
+                        </div>
+                        {([
+                            { key: 'exact', label: 'إذن المنبهات الدقيقة', ok: health?.exact },
+                            { key: 'battery', label: 'استثناء البطارية', ok: health?.battery },
+                            { key: 'notifications', label: 'إشعارات التطبيق', ok: health?.notifications },
+                        ] as const).map((row) => (
+                            <button
+                                key={row.key}
+                                type="button"
+                                className={`health-row is-btn${row.ok === false ? ' is-warn' : ''}`}
+                                onClick={() => openSystem(row.key)}
+                            >
+                                <span>{row.label}</span>
+                                <span className="health-val">{row.ok === undefined ? '…' : row.ok ? '✓ مضبوط' : '⚠️ محتاج إذن'}</span>
+                            </button>
+                        ))}
+                        <p className="set-note">
+                            الأرقام دي من الطبقة الأصلية. لو حاجة عليها ⚠️ دوس عليها وهتفتح شاشة الإعداد اللي تظبطها، وبعدها
+                            ارجع للتطبيق والحالة هتتحدّث لوحدها.
+                        </p>
+                        <div className="health-actions">
+                            <button type="button" className="btn is-ghost" onClick={() => { try { bridge?.testAdhan?.(1); } catch { /* old APK */ } }}>
+                                جرّب الأذان بعد دقيقة
+                            </button>
+                            <button type="button" className="btn is-ghost" onClick={() => { try { bridge?.stopAdhan?.(); } catch { /* old APK */ } }}>
+                                إيقاف الأذان
+                            </button>
+                        </div>
+                        <p className="set-note">
+                            «جرّب الأذان» بيحط منبه حقيقي بعد دقيقة وبيعدّي على نفس الطريق بالظبط: المنبه ← خدمة الأذان ← الصوت.
+                            اقفل الشاشة واستنى الدقيقة؛ لو سمعته يبقى الأذان على موبايلك متظبط.
+                        </p>
+                    </div>
+                ) : null}
                 <button type="button" className="btn is-ghost" onClick={testSound}>
                     {playing ? 'بيشتغل…' : 'جرّب التنبيه'}
                 </button>
@@ -389,7 +486,7 @@ export function SettingsPanel({
                     المصادر. بتشتغل من غير حساب، والمواقيت والقبلة والتاريخ الهجري والبحث كله بيتحسب على الجهاز.
                 </p>
                 <p className="set-note">
-                    المواقيت بطريقة الهيئة المصرية العامة للمسح (الفجر 19.5°، العشاء 17.5°). الأذكار من «حصن المسلم»
+                    المواقيت بطريقة الهيئة المصرية العامة للمسح (الفجر ١٩٫٥°، العشاء ١٧٫٥°). الأذكار من «حصن المسلم»
                     (hisnmuslim.com). نص القرآن من مصحف المدينة بخط عثماني مع أرقام صفحات المصحف (api.alquran.cloud). التلاوة
                     سورة كاملة بصوت مشاري راشد العفاسي (mp3quran.net). التفسير من «تفسير الميسر» لمجمع الملك فهد. الأحاديث من
                     صحيح البخاري وصحيح مسلم والأربعين النووية عبر hadith-api. التاريخ الهجري من تقويم أم القرى.

@@ -4,6 +4,7 @@
 
 import { bundledSeconds, isBundled, bundledUrl } from './bundledAudio';
 import { QURAN_FONT_B64, QURAN_FONT_FAMILY } from './fonts';
+import { arDigits } from './prayer';
 
 export type Reciter = { id: string; name: string; host: string; folder: string };
 
@@ -302,7 +303,7 @@ export function formatTime(seconds: number): string {
     const total = Math.max(0, Math.floor(seconds));
     const minutes = Math.floor(total / 60);
     const rest = total % 60;
-    return `${minutes}:${String(rest).padStart(2, '0')}`;
+    return arDigits(`${minutes}:${String(rest).padStart(2, '0')}`);
 }
 
 /* --------------------------------------------------------------- the font */

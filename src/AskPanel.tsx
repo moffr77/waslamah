@@ -6,6 +6,7 @@ import { searchCorpus, directAyah, type Hit, type SearchResult } from './search'
 import { tafsirAt, loadTafsir } from './corpus';
 import { DEFAULT_WORKER, askWorker, type GeminiSource } from './gemini';
 import { surahName } from './corpus';
+import { arDigits } from './prayer';
 
 
 /** The worker answers in light markdown; show it as lines instead of raw asterisks. */
@@ -110,7 +111,7 @@ export function AskPanel({ fav }: { fav: FavoritesApi }) {
             if (pointer) {
                 const list = await loadTafsir();
                 setDirect({
-                    ref: `${surahName(pointer.surah)}: ${pointer.ayah}`,
+                    ref: `${surahName(pointer.surah)}: ${arDigits(pointer.ayah)}`,
                     ayah: '',
                     tafsir: tafsirAt(list, pointer.surah, pointer.ayah),
                 });

@@ -52,8 +52,15 @@ export function hijriOf(at: Date, timeZone: string): HijriDate {
     return { y: read('year'), m: read('month'), d: read('day') };
 }
 
+const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+const ar = (value: number) =>
+    String(value)
+        .split('')
+        .map((digit) => AR[Number(digit)] ?? digit)
+        .join('');
+
 export function hijriLabel(date: HijriDate): string {
-    return `${date.d} ${HIJRI_MONTHS[date.m - 1]} ${date.y}هـ`;
+    return `${ar(date.d)} ${HIJRI_MONTHS[date.m - 1]} ${ar(date.y)}هـ`;
 }
 
 /* A civil day at noon UTC reads as the same calendar day in Cairo. */

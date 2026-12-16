@@ -148,22 +148,32 @@ export function formatClock(at: Date, timeZone: string): string {
     }).format(at);
 }
 
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/** Arabic-Indic digits, so every number in the UI reads the same whatever font the phone picks. */
+export function arDigits(value: string | number): string {
+    return String(value)
+        .split('')
+        .map((char) => AR_DIGITS[Number(char)] ?? char)
+        .join('');
+}
+
 export function formatCountdown(ms: number): string {
     const total = Math.max(0, Math.floor(ms / 1000));
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor((total % 3600) / 60);
     const seconds = total % 60;
     const pad = (value: number) => String(value).padStart(2, '0');
-    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    return arDigits(`${pad(hours)}:${pad(minutes)}:${pad(seconds)}`);
 }
 
 export function arabicClock(ms: number): string {
     const total = Math.max(0, Math.round(ms / 60000));
     const hours = Math.floor(total / 60);
     const minutes = total % 60;
-    if (hours <= 0) return `${minutes} دقيقة`;
-    if (minutes === 0) return `${hours} ساعة`;
-    return `${hours} ساعة و${minutes} دقيقة`;
+    if (hours <= 0) return `${arDigits(minutes)} دقيقة`;
+    if (minutes === 0) return `${arDigits(hours)} ساعة`;
+    return `${arDigits(hours)} ساعة و${arDigits(minutes)} دقيقة`;
 }
 
 const KAABA = { lat: 21.4225, lng: 39.8262 };

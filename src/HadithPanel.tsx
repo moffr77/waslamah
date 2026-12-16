@@ -3,6 +3,7 @@ import { TextField } from '@instinct/files';
 import { loadSearchIndex } from './search';
 import { normalizeAr } from './search';
 import type { HadithBook } from './corpus';
+import { arDigits } from './prayer';
 
 const PAGE = 40;
 
@@ -51,7 +52,7 @@ export function HadithPanel() {
             <header className="screen-head">
                 <h2 className="screen-title">الحديث</h2>
                 <p className="screen-sub">
-                    {books ? `${books.map((book) => book.items.filter((item) => item.text.trim()).length).reduce((a, b) => a + b, 0)} حديث` : 'بيحمّل…'} — البخاري ومسلم ورياض الصالحين والأربعون النووية بالنص الكامل
+                    {books ? `${arDigits(books.map((book) => book.items.filter((item) => item.text.trim()).length).reduce((a, b) => a + b, 0))} حديث` : 'بيحمّل…'} — البخاري ومسلم ورياض الصالحين والأربعون النووية بالنص الكامل
                 </p>
             </header>
 
@@ -76,7 +77,7 @@ export function HadithPanel() {
 
                 <TextField label="دوّر بكلمة في الحديث" value={query} onChange={(next) => { setQuery(next); setShown(PAGE); }} />
                 <p className="note">
-                    <bdi>{rows.length}</bdi> نتيجة
+                    <bdi>{arDigits(rows.length)}</bdi> نتيجة
                 </p>
 
                 <div className="hadith-list">
@@ -84,7 +85,7 @@ export function HadithPanel() {
                         <article key={row.id} className="hadith-card">
                             <div className="src-head">
                                 <span className="src-ref">
-                                    {row.book} — حديث <bdi>{row.n}</bdi>
+                                    {row.book} — حديث <bdi>{arDigits(row.n)}</bdi>
                                 </span>
                                 <button
                                     type="button"

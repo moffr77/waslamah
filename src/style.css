@@ -3401,3 +3401,59 @@ html.is-reading .reader-bar {
     width: 168px;
     flex: 0 0 auto;
 }
+
+/* adhan health rows inside settings */
+.health {
+    display: grid;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.health-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 2px;
+    font-size: 13px;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--line);
+}
+
+.health-row:last-of-type {
+    border-bottom: 0;
+}
+
+.health-row.is-btn {
+    width: 100%;
+    background: none;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    font: inherit;
+    font-size: 13px;
+    text-align: start;
+    cursor: pointer;
+}
+
+.health-row.is-warn .health-val {
+    color: #e0b24a;
+}
+
+.health-val {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.health-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.health-actions .btn {
+    flex: 1 1 140px;
+    font-size: 13px;
+    padding: 10px 12px;
+}
