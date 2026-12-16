@@ -3457,3 +3457,24 @@ html.is-reading .reader-bar {
     font-size: 13px;
     padding: 10px 12px;
 }
+
+/* home screen: one line that says whether the adhan is armed */
+.health-chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 9px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    text-decoration: none;
+}
+
+.health-chip.is-warn {
+    border-color: #a9803a;
+    color: #e0b24a;
+}

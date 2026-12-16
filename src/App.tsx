@@ -412,6 +412,8 @@ function HomePanel({
                 <span className="next-hero-left">باقي {arabicClock(next.at.getTime() - now.getTime())} · اضغط للمواقيت كلها</span>
             </NavLink>
 
+            <AdhanHealthChip />
+
             <ContinueReading />
 
             <AdhkarNow />
@@ -643,7 +645,7 @@ function AdhkarPanel({ city }: { city: City }) {
                     <span className="feature-body">
                         <span className="feature-title">أذكار الصباح</span>
                         <span className="feature-sub">
-                            قراءة النهاردة <bdi>{featured.done}</bdi> من <bdi>{featured.total}</bdi>
+                            قراءة النهاردة <bdi>{arDigits(featured.done)}</bdi> من <bdi>{arDigits(featured.total)}</bdi>
                         </span>
                         <span className="progress-bar" aria-hidden="true">
                             <span
@@ -670,7 +672,7 @@ function AdhkarPanel({ city }: { city: City }) {
                                             {set.items[0] ? `${set.items[0].text.slice(0, 78)}…` : ''}
                                         </span>
                                         <span className="cat-sub">
-                                            قراءة النهاردة <bdi>{done}</bdi> من <bdi>{total}</bdi>
+                                            قراءة النهاردة <bdi>{arDigits(done)}</bdi> من <bdi>{arDigits(total)}</bdi>
                                         </span>
                                         <span className="progress-bar" aria-hidden="true">
                                             <span
@@ -1031,9 +1033,60 @@ function AdhanScreen({ timing, city, onClose }: { timing: Timing; city: City; on
                     <NavLink to="/quran" className="pill-ghost" onClick={onClose}>
                         القرآن
                     </NavLink>
+                    {typeof window !== 'undefined' && (window as unknown as { AndroidBridge?: { stopAdhan?: () => void } }).AndroidBridge?.stopAdhan ? (
+                        <button
+                            type="button"
+                            className="pill-ghost"
+                            onClick={() => {
+                                try {
+                                    (window as unknown as { AndroidBridge?: { stopAdhan?: () => void } }).AndroidBridge?.stopAdhan?.();
+                                } catch {
+                                    // nothing to stop
+                                }
+                                onClose();
+                            }}
+                        >
+                            إيقاف الأذان
+                        </button>
+                    ) : null}
                 </div>
             </div>
         </div>
+    );
+}
+
+/* ---------------------------------------------------- adhan health chip */
+
+function AdhanHealthChip() {
+    const [state, setState] = useState<{ ok: boolean; count: number } | null>(null);
+    useEffect(() => {
+        const bridge = (window as unknown as { AndroidBridge?: { health?: () => string; status?: () => string } }).AndroidBridge;
+        if (!bridge || typeof bridge.health !== 'function') return;
+        const read = () => {
+            try {
+                const health = JSON.parse(bridge.health?.() ?? '{}');
+                const status = JSON.parse(bridge.status?.() ?? '{}');
+                setState({
+                    ok: health.exact !== false && health.battery !== false && health.notifications !== false,
+                    count: Number(status.scheduled ?? 0),
+                });
+            } catch {
+                setState(null);
+            }
+        };
+        read();
+        document.addEventListener('visibilitychange', read);
+        window.addEventListener('focus', read);
+        return () => {
+            document.removeEventListener('visibilitychange', read);
+            window.removeEventListener('focus', read);
+        };
+    }, []);
+    if (!state) return null;
+    return (
+        <NavLink to="/settings" className={`health-chip${state.ok ? '' : ' is-warn'}`}>
+            {state.ok ? `الأذان متظبط · ${arDigits(state.count)} منبه` : 'الأذان محتاج إذن · دوس هنا'}
+        </NavLink>
     );
 }
 
