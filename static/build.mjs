@@ -12,6 +12,14 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
+
+// One place decides the version the app shows: package.json. The release notes
+// and the APK's versionName follow the same number, so "حول التطبيق" cannot go
+// stale behind the build again.
+const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+const [major, minor] = String(pkg.version ?? '0.0').split('.');
+const arabic = (text) => text.replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+const appVersion = arabic(`${major}.${minor}`).replace('.', '٫');
 const out = path.join(here, 'dist');
 mkdirSync(out, { recursive: true });
 
@@ -24,7 +32,7 @@ await build({
     jsx: 'automatic',
     loader: { '.tsx': 'tsx', '.ts': 'ts' },
     alias: { '@instinct/files': path.join(here, 'shim.tsx') },
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: { 'process.env.NODE_ENV': '"production"', __APP_VERSION__: JSON.stringify(appVersion) },
     outfile: path.join(out, 'app.js'),
 });
 
