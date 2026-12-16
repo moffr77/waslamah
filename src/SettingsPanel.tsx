@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Closing, TextField } from '@instinct/files';
 import { CITIES } from './cities';
-import { METHODS, PRAYER_NAMES, arDigits, type Method, type MethodId, type PrayerKey } from './prayer';
+import { METHODS, PRAYER_NAMES, ROUNDINGS, arDigits, type Method, type MethodId, type PrayerKey, type Rounding } from './prayer';
 import type { LocProps, Place } from './location';
 import type { Theme } from './theme';
 import { Chevron, CloseIcon, PrayerGlyph } from './icons';
@@ -125,6 +125,8 @@ export function SettingsPanel({
     setMethodId,
     asrHanafi,
     setAsrId,
+    rounding,
+    setRounding,
     theme,
     setTheme,
     storageNote,
@@ -147,6 +149,8 @@ export function SettingsPanel({
     setMethodId: (next: MethodId) => void;
     asrHanafi: boolean;
     setAsrId: (next: 'standard' | 'hanafi') => void;
+    rounding: Rounding;
+    setRounding: (next: Rounding) => void;
     theme: Theme;
     setTheme: (next: Theme) => void;
     storageNote: string;
@@ -162,7 +166,7 @@ export function SettingsPanel({
     setPrealert: (next: number) => void;
     onPreviewAdhan: () => void;
 }) {
-    const [sheet, setSheet] = useState<null | 'city' | 'method' | 'asr' | 'sound' | 'perPrayer' | 'prealert'>(null);
+    const [sheet, setSheet] = useState<null | 'city' | 'method' | 'asr' | 'rounding' | 'sound' | 'perPrayer' | 'prealert'>(null);
     const [health, setHealth] = useState<HealthInfo | null>(null);
     const bridge = typeof window === 'undefined' ? undefined : (window as unknown as { AndroidBridge?: BridgeLike }).AndroidBridge;
     useEffect(() => {
@@ -185,7 +189,9 @@ export function SettingsPanel({
             document.removeEventListener('visibilitychange', read);
         };
     }, [bridge]);
-    const [dailyReminders, setDailyReminders] = useStored<Reminder[]>('deen.reminders.v1', DEFAULT_REMINDERS);
+    const [storedReminders, setDailyReminders] = useStored<Reminder[]>('deen.dailyReminders.v1', DEFAULT_REMINDERS);
+    // Never trust the stored shape: a stray object here used to white-screen this page.
+    const dailyReminders = Array.isArray(storedReminders) ? storedReminders : DEFAULT_REMINDERS;
     const patchReminder = (id: string, patch: Partial<Reminder>) => {
         const next = dailyReminders.map((item) => (item.id === id ? { ...item, ...patch } : item));
         setDailyReminders(next);
@@ -335,7 +341,24 @@ export function SettingsPanel({
                         <Chevron dir="start" size={16} />
                     </span>
                 </button>
-                <p className="set-note">المواقيت بتتحسب فلكيًا على الجهاز، وممكن تفرق دقيقة عن تقويم مسجدك.</p>
+                <button type="button" className="set-row" onClick={() => setSheet('rounding')}>
+                    <span className="set-row-label">التقريب</span>
+                    <span className="set-row-value">
+                        {(ROUNDINGS.find((entry) => entry.id === rounding) ?? ROUNDINGS[0]).label}
+                        <Chevron dir="start" size={16} />
+                    </span>
+                </button>
+                <p className="set-note">
+                    المواقيت بتتحسب فلكيًا على الجهاز بزوايا {method.label}: الفجر {arDigits(String(method.fajr).replace('.', '٫'))}°
+                    {method.ishaInterval
+                        ? ` والعشاء بعد المغرب ${arDigits(method.ishaInterval)} دقيقة`
+                        : ` والعشاء ${arDigits(String(method.isha).replace('.', '٫'))}°`}
+                    ، والعصر على مذهب {asrHanafi ? 'الحنفي' : 'الجمهور'}.
+                    {rounding === 'nearest'
+                        ? ' التقريب لأقرب دقيقة زي جوجل.'
+                        : ' الظهر والعصر بيتقرّبوا لفوق زي تقويم الهيئة، والباقي لأقرب دقيقة.'}
+                    {' '}الإحداثيات {arDigits(place.lat.toFixed(3).replace('.', '٫'))}، {arDigits(place.lng.toFixed(3).replace('.', '٫'))}.
+                </p>
             </Card>
 
             <Card icon="bell" title="الإشعارات" sub="الصلاة اللي تفتكرها، وصوت الأذان">
@@ -449,7 +472,7 @@ export function SettingsPanel({
                             <input
                                 className="rem-time"
                                 type="time"
-                                lang="en-GB"
+                                lang="ar-EG"
                                 dir="ltr"
                                 value={clockValue(item.hour, item.minute)}
                                 aria-label={`وقت ${item.title}`}
@@ -508,6 +531,8 @@ export function SettingsPanel({
                                       ? 'طريقة الحساب'
                                       : sheet === 'asr'
                                         ? 'وقت العصر'
+                                        : sheet === 'rounding'
+                                          ? 'التقريب'
                                         : sheet === 'perPrayer'
                                           ? 'أذان كل صلاة'
                                           : sheet === 'prealert'
@@ -584,6 +609,31 @@ export function SettingsPanel({
                                     </button>
                                 ))}
                             </div>
+                        ) : null}
+
+                        {sheet === 'rounding' ? (
+                            <>
+                                <p className="set-note">الفرق بين الاختيارين دقيقة واحدة في الظهر والعصر بس.</p>
+                                <div className="opt-list">
+                                    {ROUNDINGS.map((entry) => (
+                                        <button
+                                            key={entry.id}
+                                            type="button"
+                                            className={`opt-row${entry.id === rounding ? ' is-on' : ''}`}
+                                            onClick={() => {
+                                                setRounding(entry.id);
+                                                setSheet(null);
+                                            }}
+                                        >
+                                            <span>
+                                                {entry.label}
+                                                <span className="opt-hint">{entry.hint}</span>
+                                            </span>
+                                            {entry.id === rounding ? <span className="opt-check">✓</span> : null}
+                                        </button>
+                                    ))}
+                                </div>
+                            </>
                         ) : null}
 
                         {sheet === 'perPrayer' ? (

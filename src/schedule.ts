@@ -32,6 +32,7 @@ export type PrayerSchedule = {
     place: { label: string; lat: number; lng: number; source: 'device' | 'city'; accuracy?: number };
     method: { id: MethodId; label: string };
     asr: 'standard' | 'hanafi';
+    rounding: 'authority' | 'nearest';
     notify: NotifySettings;
     days: ScheduleDay[];
 };
@@ -51,7 +52,7 @@ export function buildSchedule(
     asrHanafi: boolean,
     from: Date,
     days = 7,
-    notify: NotifySettings = { sound: 'full', prayers: {} },
+    notify: NotifySettings & { rounding?: 'authority' | 'nearest' } = { sound: 'full', prayers: {} },
 ): PrayerSchedule {
     const parts = new Intl.DateTimeFormat('en-GB', { timeZone: place.tz, year: 'numeric', month: '2-digit', day: '2-digit' })
         .formatToParts(from);
@@ -61,7 +62,7 @@ export function buildSchedule(
     const out: ScheduleDay[] = [];
     for (let index = 0; index < days; index += 1) {
         const day = addDays(start.y, start.m, start.d, index);
-        const timings = timingsFor(place.lat, place.lng, method, asrHanafi, day);
+        const timings = timingsFor(place.lat, place.lng, method, asrHanafi, day, notify.rounding ?? 'authority');
         out.push({
             date: dayKey(day),
             times: timings.map((timing) => ({
@@ -88,6 +89,7 @@ export function buildSchedule(
         },
         method: { id: method.id, label: method.label },
         asr: asrHanafi ? 'hanafi' : 'standard',
+        rounding: notify.rounding ?? 'authority',
         notify,
         days: out,
     };

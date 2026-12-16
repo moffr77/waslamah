@@ -114,17 +114,27 @@ function solarHours({ lat, lng, method, asrHanafi, parts }: SolarInput): Record<
 }
 
 /**
- * Prayer start times for one local date, rounded the way the Egyptian General
- * Authority of Survey prints them: Dhuhr and Asr up to the next minute, so a
- * prayer is never announced before its time started, and the rest to the
- * nearest minute. That reproduces the published Egyptian tables to the minute.
+ * How the computed minute is rounded. 'authority' follows the Egyptian General
+ * Authority of Survey tables (Dhuhr and Asr up to the next minute, the rest to
+ * the nearest), which is what the mosques around the user announce.
+ * 'nearest' rounds every prayer to the nearest minute, which is what Google
+ * shows for the same coordinates.
  */
+export type Rounding = 'authority' | 'nearest';
+
+export const ROUNDINGS: { id: Rounding; label: string; hint: string }[] = [
+    { id: 'authority', label: 'تقويم الهيئة المصرية', hint: 'الظهر والعصر بيتقرّبوا لفوق، والباقي لأقرب دقيقة' },
+    { id: 'nearest', label: 'مطابق لجوجل', hint: 'كل الأوقات لأقرب دقيقة' },
+];
+
+/** Prayer start times for one local date. */
 export function timingsFor(
     lat: number,
     lng: number,
     method: Method,
     asrHanafi: boolean,
     parts: DayParts,
+    rounding: Rounding = 'authority',
 ): Timing[] {
     const hours = solarHours({ lat, lng, method, asrHanafi, parts });
     const midnightUtc = Date.UTC(parts.y, parts.m - 1, parts.d);
@@ -134,7 +144,8 @@ export function timingsFor(
         // Milliseconds first, so floating point noise cannot push a whole
         // minute across the ceiling.
         const minutes = Math.round(hoursValue * 60000) / 1000;
-        const rounded = key === 'dhuhr' || key === 'asr' ? Math.ceil(minutes) : Math.round(minutes);
+        const up = rounding !== 'nearest' && (key === 'dhuhr' || key === 'asr');
+        const rounded = up ? Math.ceil(minutes) : Math.round(minutes);
         return { key, name: PRAYER_NAMES[key], at: new Date(midnightUtc + rounded * 60 * 1000) };
     });
 }

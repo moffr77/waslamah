@@ -42,11 +42,13 @@ import {
     formatClock,
     formatCountdown,
     localParts,
+    ROUNDINGS,
     qiblaBearing,
     timingsFor,
     type DayParts,
     type MethodId,
     type PrayerKey,
+    type Rounding,
     type Timing,
 } from './prayer';
 
@@ -191,6 +193,7 @@ function PrayerTimesPanel({
     city,
     method,
     asrHanafi,
+    rounding,
     now,
     reminders,
     setReminders,
@@ -200,6 +203,7 @@ function PrayerTimesPanel({
     city: City;
     method: Method;
     asrHanafi: boolean;
+    rounding: Rounding;
     now: Date;
     reminders: Record<string, boolean>;
     setReminders: (next: Record<string, boolean>) => void;
@@ -213,28 +217,28 @@ function PrayerTimesPanel({
 
     const viewParts = useMemo(() => shiftParts(today, offset), [todayKey, offset]);
     const viewTimings = useMemo(
-        () => timingsFor(city.lat, city.lng, method, asrHanafi, viewParts),
-        [city.lat, city.lng, method.id, asrHanafi, viewParts.y, viewParts.m, viewParts.d],
+        () => timingsFor(city.lat, city.lng, method, asrHanafi, viewParts, rounding),
+        [city.lat, city.lng, method.id, asrHanafi, rounding, viewParts.y, viewParts.m, viewParts.d],
     );
 
     const todayTimings = useMemo(
-        () => (offset === 0 ? viewTimings : timingsFor(city.lat, city.lng, method, asrHanafi, today)),
-        [offset, viewTimings, city.lat, city.lng, method.id, asrHanafi, todayKey],
+        () => (offset === 0 ? viewTimings : timingsFor(city.lat, city.lng, method, asrHanafi, today, rounding)),
+        [offset, viewTimings, city.lat, city.lng, method.id, asrHanafi, rounding, todayKey],
     );
 
     const upcoming = useMemo(() => {
-        const list = [...todayTimings, ...timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1))];
+        const list = [...todayTimings, ...timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1), rounding)];
         return list.find((timing) => timing.at.getTime() > now.getTime()) ?? list[list.length - 1];
-    }, [todayTimings, city.lat, city.lng, method.id, asrHanafi, todayKey, now]);
+    }, [todayTimings, city.lat, city.lng, method.id, asrHanafi, rounding, todayKey, now]);
 
     const after = useMemo(() => {
-        const list = [...todayTimings, ...timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1))];
+        const list = [...todayTimings, ...timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1), rounding)];
         const index = list.findIndex((timing) => timing.at.getTime() === upcoming.at.getTime());
         return list[index + 1] ?? list[0];
-    }, [todayTimings, upcoming.at, city.lat, city.lng, method.id, asrHanafi, todayKey]);
+    }, [todayTimings, upcoming.at, city.lat, city.lng, method.id, asrHanafi, rounding, todayKey]);
 
     const passed = todayTimings.filter((timing) => timing.at.getTime() <= now.getTime());
-    const previous = passed.length ? passed[passed.length - 1] : timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, -1))[5];
+    const previous = passed.length ? passed[passed.length - 1] : timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, -1), rounding)[5];
     const span = upcoming.at.getTime() - previous.at.getTime();
     const progress = span > 0 ? Math.min(1, Math.max(0, (now.getTime() - previous.at.getTime()) / span)) : 0;
     const remaining = upcoming.at.getTime() - now.getTime();
@@ -346,7 +350,8 @@ function PrayerTimesPanel({
                     {offset === 0 ? 'دوس على الجرس تشغّل تنبيه الصلاة' : `مواقيت ${dayLabel(viewDate, city.tz)}`}
                 </p>
                 <p className="sheet-caption">
-                    {method.label} · العصر {asrHanafi ? 'على مذهب الحنفي' : 'على مذهب الجمهور'}
+                    {method.label} · العصر {asrHanafi ? 'على مذهب الحنفي' : 'على مذهب الجمهور'} ·{' '}
+                    {rounding === 'nearest' ? 'تقريب زي جوجل' : 'تقريب زي تقويم الهيئة'}
                 </p>
                 </> : null}
             </section>
@@ -358,22 +363,24 @@ function HomePanel({
     city,
     method,
     asrHanafi,
+    rounding,
     now,
     loc,
 }: {
     city: City;
     method: Method;
     asrHanafi: boolean;
+    rounding: Rounding;
     now: Date;
     loc: LocProps;
 }) {
     const navigate = useNavigate();
     const today = localParts(now, city.tz);
     const timings = useMemo(
-        () => timingsFor(city.lat, city.lng, method, asrHanafi, today),
-        [city.lat, city.lng, method.id, asrHanafi, today.y, today.m, today.d],
+        () => timingsFor(city.lat, city.lng, method, asrHanafi, today, rounding),
+        [city.lat, city.lng, method.id, asrHanafi, rounding, today.y, today.m, today.d],
     );
-    const tomorrow = useMemo(() => timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1)), [city.lat, city.lng, method.id, asrHanafi, today.y, today.m, today.d]);
+    const tomorrow = useMemo(() => timingsFor(city.lat, city.lng, method, asrHanafi, shiftParts(today, 1), rounding), [city.lat, city.lng, method.id, asrHanafi, rounding, today.y, today.m, today.d]);
     const next = timings.find((timing) => timing.at.getTime() > now.getTime()) ?? tomorrow[0];
     const clock = clock12(next.at, city.tz);
 
@@ -823,7 +830,7 @@ const OCCASIONS: Record<number, { day: number; label: string }[]> = {
     ],
 };
 
-function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method; asrHanafi: boolean }) {
+function CalendarPanel({ city, method, asrHanafi, rounding }: { city: City; method: Method; asrHanafi: boolean; rounding: Rounding }) {
     const [now] = useState(() => new Date());
     const [offset, setOffset] = useState(0);
     const today = localParts(now, city.tz);
@@ -832,8 +839,8 @@ function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method
     const hijri = hijriOf(selectedDate, city.tz);
     const todayHijri = hijriOf(now, city.tz);
     const timings = useMemo(
-        () => timingsFor(city.lat, city.lng, method, asrHanafi, selected),
-        [city.lat, city.lng, method.id, asrHanafi, selected.y, selected.m, selected.d],
+        () => timingsFor(city.lat, city.lng, method, asrHanafi, selected, rounding),
+        [city.lat, city.lng, method.id, asrHanafi, rounding, selected.y, selected.m, selected.d],
     );
     const currentKey = useMemo(() => {
         if (offset !== 0) return null;
@@ -955,11 +962,11 @@ function CalendarPanel({ city, method, asrHanafi }: { city: City; method: Method
 
 /* ---------------------------------------------------------------- fasting */
 
-function FastingPanel({ city, method, asrHanafi }: { city: City; method: Method; asrHanafi: boolean }) {
+function FastingPanel({ city, method, asrHanafi, rounding }: { city: City; method: Method; asrHanafi: boolean; rounding: Rounding }) {
     const [now] = useState(() => new Date());
     const hijri = hijriOf(now, city.tz);
     const parts = localParts(now, city.tz);
-    const timings = timingsFor(city.lat, city.lng, method, asrHanafi, parts);
+    const timings = timingsFor(city.lat, city.lng, method, asrHanafi, parts, rounding);
     const fajr = timings.find((timing) => timing.key === 'fajr');
     const maghrib = timings.find((timing) => timing.key === 'maghrib');
     const weekday = new Intl.DateTimeFormat('en-US', { timeZone: city.tz, weekday: 'short' }).format(now);
@@ -1096,6 +1103,9 @@ export default function App() {
     const [cityId, setCityId, citySaved] = useStored<string>('deen.city.v1', DEFAULT_CITY.id);
     const [methodId, setMethodId, methodSaved] = useStored<MethodId>('deen.method.v1', 'egypt');
     const [asrId, setAsrId, asrSaved] = useStored<'standard' | 'hanafi'>('deen.asr.v1', 'standard');
+    // How the minute is rounded: the Egyptian Authority tables (default, what
+    // the mosques around here announce) or Google's nearest-minute values.
+    const [rounding, setRounding, roundingSaved] = useStored<Rounding>('deen.rounding.v1', 'authority');
     // One-time reset of the Asr madhab. An earlier build could leave "الحنفي"
     // stored, and then Asr ran about 40 minutes late for Egypt: the Egyptian
     // General Authority method that Google shows uses the majority rule (shadow
@@ -1173,8 +1183,8 @@ export default function App() {
     const today = localParts(now, place.tz);
     const todayKey = dayKey(today);
     const todayTimings = useMemo(
-        () => timingsFor(place.lat, place.lng, method, asrHanafi, today),
-        [place.lat, place.lng, method.id, asrHanafi, today.y, today.m, today.d],
+        () => timingsFor(place.lat, place.lng, method, asrHanafi, today, rounding),
+        [place.lat, place.lng, method.id, asrHanafi, rounding, today.y, today.m, today.d],
     );
 
     useEffect(() => {
@@ -1212,11 +1222,12 @@ export default function App() {
                 prayers: reminders,
                 sounds,
                 prealert,
+                rounding,
             }),
         );
-    }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, todayKey, adhanSound, adhanByPrayer, reminders, prealert]);
+    }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, rounding, todayKey, adhanSound, adhanByPrayer, reminders, prealert]);
 
-    const storageNote = [locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, themeSaved.message, reminderSaved.message]
+    const storageNote = [locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, roundingSaved.message, themeSaved.message, reminderSaved.message]
         .filter(Boolean)
         .join(' ');
 
@@ -1257,7 +1268,7 @@ export default function App() {
             ) : null}
 
             <Routes>
-                <Route path="/" element={<HomePanel city={place} method={method} asrHanafi={asrHanafi} now={now} loc={loc} />} />
+                <Route path="/" element={<HomePanel city={place} method={method} asrHanafi={asrHanafi} rounding={rounding} now={now} loc={loc} />} />
                 <Route
                     path="/prayers"
                     element={
@@ -1265,6 +1276,7 @@ export default function App() {
                             city={place}
                             method={method}
                             asrHanafi={asrHanafi}
+                            rounding={rounding}
                             now={now}
                             reminders={reminders}
                             setReminders={setReminders}
@@ -1304,6 +1316,10 @@ export default function App() {
                     setAsrId={(next) => {
                         if (asrSaved.ready) setAsrId(next);
                     }}
+                    rounding={rounding}
+                    setRounding={(next) => {
+                        if (roundingSaved.ready) setRounding(next);
+                    }}
                     theme={theme}
                     setTheme={(next) => {
                         if (themeSaved.ready) setTheme(next);
@@ -1331,8 +1347,8 @@ export default function App() {
                 />} />
                 <Route path="/adhkar" element={<AdhkarPanel city={place} />} />
                 <Route path="/tasbeeh" element={<TasbeehPanel />} />
-                <Route path="/calendar" element={<CalendarPanel city={place} method={method} asrHanafi={asrHanafi} />} />
-                <Route path="/fasting" element={<FastingPanel city={place} method={method} asrHanafi={asrHanafi} />} />
+                <Route path="/calendar" element={<CalendarPanel city={place} method={method} asrHanafi={asrHanafi} rounding={rounding} />} />
+                <Route path="/fasting" element={<FastingPanel city={place} method={method} asrHanafi={asrHanafi} rounding={rounding} />} />
             </Routes>
 
             <nav className="tabbar" aria-label="أقسام التطبيق">

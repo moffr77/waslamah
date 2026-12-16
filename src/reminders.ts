@@ -61,7 +61,11 @@ export const DEFAULT_REMINDERS: Reminder[] = [
     },
 ];
 
-const KEY = 'deen.reminders.v1';
+// Daily reminders live under their own key. An earlier build shared
+// 'deen.reminders.v1' with the prayer-bell toggles, which store an object
+// ({fajr:true,...}); whichever screen wrote last won and the other one broke.
+const KEY = 'deen.dailyReminders.v1';
+const LEGACY_KEY = 'deen.reminders.v1';
 const MAX_ITEMS = 24;
 
 const clampHour = (value: unknown, fallback: number) => {
@@ -80,6 +84,16 @@ export function readReminders(): Reminder[] {
     try {
         const text = window.localStorage.getItem(KEY);
         raw = text ? (JSON.parse(text) as unknown) : null;
+        if (raw === null) {
+            // Move an old list over, but never touch the key when it holds the
+            // prayer-bell object: that belongs to the other screen.
+            const legacy = window.localStorage.getItem(LEGACY_KEY);
+            const parsed: unknown = legacy ? (JSON.parse(legacy) as unknown) : null;
+            if (Array.isArray(parsed)) {
+                raw = parsed;
+                window.localStorage.setItem(KEY, legacy as string);
+            }
+        }
     } catch {
         raw = null;
     }
