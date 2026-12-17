@@ -9,7 +9,7 @@ import { Chevron } from './icons';
    and nothing is composed. Duas from the Sunnah are not in this screen yet
    because every one of them needs its text and its takhrij checked first. */
 
-export const DUA_REFS: { surah: number; ayah: number; theme: string }[] = [
+export const DUA_REFS: { surah: number; ayah: number; theme: string; from?: string }[] = [
     { surah: 2, ayah: 201, theme: 'خير الدنيا والآخرة' },
     { surah: 3, ayah: 8, theme: 'ثبات القلب' },
     { surah: 3, ayah: 16, theme: 'مغفرة الذنوب' },
@@ -23,11 +23,32 @@ export const DUA_REFS: { surah: number; ayah: number; theme: string }[] = [
     { surah: 23, ayah: 118, theme: 'المغفرة والرحمة' },
     { surah: 25, ayah: 74, theme: 'قرة العين في الأهل' },
     { surah: 26, ayah: 83, theme: 'الحكمة والصلاح' },
-    { surah: 28, ayah: 24, theme: 'الرزق والافتقار إلى الله' },
-    { surah: 46, ayah: 15, theme: 'بر الوالدين' },
+    { surah: 28, ayah: 24, theme: 'الرزق والافتقار إلى الله', from: 'فَقَالَ رَبِّ' },
+    { surah: 23, ayah: 97, theme: 'الاستعاذة من همزات الشياطين' },
     { surah: 59, ayah: 10, theme: 'المغفرة للمؤمنين' },
     { surah: 71, ayah: 28, theme: 'الوالدين والمؤمنين' },
 ];
+
+const HARAKAT = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
+
+/* Locate `marker` inside the ayah even though the mushaf writes it with its own
+   diacritics: compare both without harakat, then cut the original text at the
+   position that match came from. The words shown are never edited. */
+function cutFrom(text: string, marker?: string): string {
+    if (!marker) return text;
+    let plain = '';
+    const where: number[] = [];
+    for (let i = 0; i < text.length; i += 1) {
+        if (!HARAKAT.test(text[i])) {
+            plain += text[i];
+            where.push(i);
+        }
+        HARAKAT.lastIndex = 0;
+    }
+    const at = plain.indexOf(marker.replace(HARAKAT, ''));
+    if (at <= 0) return text;
+    return `… ${text.slice(where[at])}`;
+}
 
 export function DuasScreen() {
     const [open, setOpen] = useState<number | null>(null);
@@ -36,7 +57,9 @@ export function DuasScreen() {
         () =>
             DUA_REFS.map((entry) => ({
                 ...entry,
-                text: ayahText(entry.surah, entry.ayah),
+                // `from` shows only the du'a part of a longer ayah: the words are
+                // untouched and the ellipsis says the beginning was skipped.
+                text: cutFrom(ayahText(entry.surah, entry.ayah), entry.from),
                 name: surahName(entry.surah),
             })).filter((entry) => entry.text),
         [],
@@ -83,9 +106,11 @@ export function DuasScreen() {
                                         {entry.name} · آية <bdi>{arDigits(entry.ayah)}</bdi>
                                     </span>
                                     <span className="dua-actions">
-                                        <button type="button" className="dua-btn" onClick={() => setOpen(isOpen ? null : id)}>
-                                            {isOpen ? 'اقصر' : 'اقرأ كامل'}
-                                        </button>
+                                        {entry.text.split(/\s+/).length > 14 ? (
+                                            <button type="button" className="dua-btn" onClick={() => setOpen(isOpen ? null : id)}>
+                                                {isOpen ? 'اقصر' : 'اقرأ كامل'}
+                                            </button>
+                                        ) : null}
                                         <button type="button" className="dua-btn" onClick={() => void share(entry.text, `${entry.name} · آية ${arDigits(entry.ayah)}`)}>
                                             شارك
                                         </button>

@@ -682,7 +682,10 @@ function AdhkarPanel({ city }: { city: City }) {
         const { done, total, counts } = progressOf(openSet);
         return (
             <div className="screen">
-                <ScreenHead title={set.name} subtitle="اقرأ وعدّ بالضغط على العدّاد" />
+                <ScreenHead
+                    title={set.name}
+                    subtitle={`${arDigits(set.items.length)} ذكر · ${arDigits(set.items.reduce((sum, item) => sum + item.repeat, 0))} تكرار`}
+                />
                 <section className="sheet">
                     <button type="button" className="back" onClick={() => setOpenSet(null)}>
                         <Chevron dir="end" size={16} />
