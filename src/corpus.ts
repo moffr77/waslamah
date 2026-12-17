@@ -6,8 +6,17 @@
 
 import { SURAHS } from './quran';
 import { TAFSIR_GZ } from './data/tafsir';
+import { tidy } from './tidy';
+import { matnOffsetAt } from './matn';
 
-export type HadithItem = { n: number; text: string; grade?: string; chapter?: string };
+export type HadithItem = {
+    n: number;
+    text: string;
+    grade?: string;
+    chapter?: string;
+    /** where the matn starts in `text`, or -1 when the whole text is the card */
+    matn: number;
+};
 export type HadithBook = { id: string; name: string; items: HadithItem[] };
 
 function b64ToBytes(b64: string): Uint8Array {
@@ -15,45 +24,6 @@ function b64ToBytes(b64: string): Uint8Array {
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
     return bytes;
-}
-
-/* Source text arrives with the source's own spacing. Arabic punctuation sits
-   against the word before it, and a few words are spelled with alef maqsura in
-   the dataset where the standard spelling uses yaa. Both are fixed here once, at
-   load, so every screen shows the same text. */
-const SPACE_BEFORE_PUNCT = /\s+([،؛؟!:])/g;
-const YAA_FIXES: [RegExp, string][] = [
-    [/\bالوحى\b/g, 'الوحي'],
-    [/\bوالوحى\b/g, 'والوحي'],
-    [/\bالنبى\b/g, 'النبي'],
-    [/\bوالنبى\b/g, 'والنبي'],
-    [/\bللنبى\b/g, 'للنبي'],
-    [/\bالذى\b/g, 'الذي'],
-    [/\bوالذى\b/g, 'والذي'],
-    [/\bبالذى\b/g, 'بالذي'],
-    [/\bاللذى\b/g, 'اللذي'],
-    [/\bالتى\b/g, 'التي'],
-    [/\bوالتى\b/g, 'والتي'],
-    [/\bبالتى\b/g, 'بالتي'],
-];
-
-function tidy(text: string): string {
-    let out = text
-        .replace(/<\s*\/?\s*br\s*\/?\s*>/gi, ' ')
-        .replace(/<[^>]*>/g, '')
-        .replace(SPACE_BEFORE_PUNCT, '$1')
-        .replace(/\s{2,}/g, ' ')
-        .trim();
-    for (const [pattern, fixed] of YAA_FIXES) out = out.replace(pattern, fixed);
-    // "أبى" is a name (أبي هريرة) in the chains of narration and a verb (refused)
-    // elsewhere. Only the verb keeps the alef maqsura.
-    out = out.replace(/أبى/g, (match, offset: number, whole: string) => {
-        const before = whole.slice(Math.max(0, offset - 2), offset);
-        const after = whole.slice(offset + 3, offset + 12);
-        const verb = /ف$/.test(before) || /^\s+(أن|أنه|أنها|عليهم|إلا|عن)\b/.test(after);
-        return verb ? match : 'أبي';
-    });
-    return out;
 }
 
 async function inflate(b64: string): Promise<string> {
@@ -92,6 +62,7 @@ function hadithBlob(): Promise<string> {
 export function loadHadith(): Promise<HadithBook[]> {
     hadithPromise ??= hadithBlob().then((blob) => inflate(blob)).then((text) => {
         const raw = JSON.parse(text) as [string, string, [number, string, string?, string?][]][];
+        let index = 0;
         return raw.map(([id, name, items]) => ({
             id,
             name,
@@ -99,7 +70,8 @@ export function loadHadith(): Promise<HadithBook[]> {
                 // The source keeps its own line breaks as <br> tags; shown raw they
                 // print as literal markup, so they become spaces here.
                 const clean = tidy(body);
-                const item: HadithItem = { n, text: clean };
+                const item: HadithItem = { n, text: clean, matn: matnOffsetAt(index) };
+                index += 1;
                 if (grade) item.grade = grade;
                 if (chapter) item.chapter = tidy(chapter);
                 return item;

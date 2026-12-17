@@ -3,39 +3,6 @@
    the size people actually post (1080×1350), with the text wrapped by measuring
    the words, and the source line under it. */
 
-/* The part of a hadith people actually quote: the text after "صلى الله عليه
-   وسلم" up to the end. The chain of narrators stays on the screen, and the card
-   keeps the reference either way so nothing loses its source. */
-const HARAKAT = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
-
-export function matnOf(text: string): string {
-    const marker = 'صلى الله عليه وسلم';
-    // the source writes the blessing with its harakat, so compare without them
-    // and keep a map back to the original positions
-    let plain = '';
-    const where: number[] = [];
-    for (let index = 0; index < text.length; index += 1) {
-        if (!HARAKAT.test(text[index])) {
-            plain += text[index];
-            where.push(index);
-        }
-        HARAKAT.lastIndex = 0;
-    }
-    const at = plain.lastIndexOf(marker);
-    if (at > 0 && at < plain.length * 0.9) {
-        const cut = where[at + marker.length];
-        let rest = cut === undefined ? '' : text.slice(cut);
-        // drop the leftover "يقول:" / "قال:" and any quote marks around the text
-        for (let pass = 0; pass < 3; pass += 1) {
-            rest = rest.replace(/^[\s:،.»«"\n]+/, '');
-            rest = rest.replace(/^(يَقُولُ|يَقُولُ:|قَالَ|قَالَ:|قَالَتْ|أَنَّ|أَنَّهُ|أَنَّهَا|أَنَّ رَسُولَ)\s*:?\s*/, '');
-        }
-        rest = rest.replace(/[\s:،.»«"\n]+$/, '').trim();
-        if (rest.length > 40) return rest;
-    }
-    return text;
-}
-
 export type CardInput = {
     text: string;
     ref: string;
@@ -109,18 +76,32 @@ async function drawCard({ text, ref, kicker }: CardInput): Promise<Blob> {
         ctx.fillText(kicker, W / 2, 190);
     }
 
-    // size the text so a long hadith still fits the card
-    let size = 62;
+    // The text sits in the space between the kicker and the reference, centred on
+    // the ink itself (measured, not estimated) so the card stays balanced whatever
+    // the length of the matn and however tall the harakat are.
+    const top = kicker ? 280 : 220;
+    const bottom = H - 300;
+    const inkOf = (lines: string[], size: number): { height: number; firstAscent: number; lastDescent: number } => {
+        const first = ctx.measureText(lines[0] ?? '');
+        const last = ctx.measureText(lines[lines.length - 1] ?? '');
+        const firstAscent = first.actualBoundingBoxAscent || size * 0.78;
+        const lastDescent = last.actualBoundingBoxDescent || size * 0.22;
+        const lineHeight = size * 1.9;
+        return { height: (lines.length - 1) * lineHeight + firstAscent + lastDescent, firstAscent, lastDescent };
+    };
+    // size the text so a long hadith still fits the card; short text gets a larger face
+    let size = 96;
     let lines: string[] = [];
+    let ink = { height: 0, firstAscent: 0, lastDescent: 0 };
     for (; size >= 30; size -= 2) {
         ctx.font = `600 ${size}px "Amiri Quran", "Noto Naskh Arabic", serif`;
         lines = wrap(ctx, text, W - 220);
-        const height = lines.length * size * 1.9;
-        if (height <= H - 520) break;
+        ink = inkOf(lines, size);
+        if (ink.height <= bottom - top) break;
     }
     const lineHeight = size * 1.9;
-    const blockHeight = lines.length * lineHeight;
-    let y = H / 2 - blockHeight / 2 + size;
+    const centre = (top + bottom) / 2;
+    let y = centre - (ink.height - ink.firstAscent - ink.lastDescent) / 2 + ink.firstAscent;
     ctx.fillStyle = '#f4f8f5';
     for (const line of lines) {
         ctx.fillText(line, W / 2, y);

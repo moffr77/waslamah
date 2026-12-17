@@ -1,7 +1,8 @@
 import { ClampText } from './ClampText';
 import type { FavoritesApi } from './favorites';
 import { copyText } from './clipboard';
-import { matnOf, shareCard } from './shareCard';
+import { shareCard } from './shareCard';
+import { matnText } from './matn';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TextField } from '@instinct/files';
 import { loadHadith, type HadithBook } from './corpus';
@@ -84,7 +85,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
     const rows = useMemo(() => {
         if (!books) return [];
         if (terms.length > 0 && norm.size === 0) return [];
-        const out: { book: string; id: string; n: number; text: string; grade?: string; chapter?: string }[] = [];
+        const out: { book: string; id: string; n: number; text: string; grade?: string; chapter?: string; matn: number }[] = [];
         for (const book of books) {
             if (bookId !== 'all' && book.id !== bookId) continue;
             const list = norm.get(book.id);
@@ -93,7 +94,15 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                 if (terms.length > 0 && !terms.every((term) => list?.[index]?.includes(term))) continue;
                 const item = book.items[index];
                 if (!item.text.trim()) continue;
-                out.push({ book: book.name, id: `${book.id}-${item.n}`, n: item.n, text: item.text, grade: item.grade, chapter: item.chapter });
+                out.push({
+                    book: book.name,
+                    id: `${book.id}-${item.n}`,
+                    n: item.n,
+                    text: item.text,
+                    grade: item.grade,
+                    chapter: item.chapter,
+                    matn: item.matn,
+                });
 
             }
         }
@@ -208,7 +217,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                     className="src-more"
                                     onClick={() => {
                                         void shareCard({
-                                            text: matnOf(row.text),
+                                            text: matnText(row.text, row.matn),
                                             ref: `${row.book} — حديث ${arDigits(row.n)}`,
                                             kicker: row.chapter,
                                         }).then((outcome) =>
@@ -224,7 +233,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                 >
                                     كارت
                                 </button>
-                                {matnOf(row.text) !== row.text ? (
+                                {row.matn > 0 ? (
                                     <button
                                         type="button"
                                         className="src-more"

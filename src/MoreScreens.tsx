@@ -4,6 +4,7 @@ import { BASMALA, PAGE_COUNT, SURAHS, pageSurahs } from './quran';
 import { PAGE_JUZ } from './data/pageJuz';
 import { useStored } from './storage';
 import { ayahText, loadHadith, loadTafsir, surahName, tafsirAt } from './corpus';
+import { matnText } from './matn';
 import { searchCorpus, type Hit } from './search';
 import type { FavoritesApi } from './favorites';
 import { GoldIcon } from './GoldIcon';
@@ -208,7 +209,7 @@ export function DailyCards({ onOpen }: { onOpen: (route: string) => void }) {
                 const item = book.items[dayOfYear(new Date()) % book.items.length];
                 if (live) {
                     setHadith({
-                        text: item.text,
+                        text: matnText(item.text, item.matn),
                         ref: `${book.name}${item.chapter ? ` · ${item.chapter}` : ''} · حديث ${digits(item.n)}`,
                         grade: item.grade ?? '',
                     });

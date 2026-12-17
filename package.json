@@ -6,6 +6,7 @@
   },
   "version": "3.7.0",
   "scripts": {
-    "test:prayer": "esbuild static/prayer-test.ts --bundle --platform=node --format=esm --outfile=/tmp/prayer-test.mjs --log-level=error && TZ=Africa/Cairo node /tmp/prayer-test.mjs"
+    "test:prayer": "esbuild static/prayer-test.ts --bundle --platform=node --format=esm --outfile=/tmp/prayer-test.mjs --log-level=error && TZ=Africa/Cairo node /tmp/prayer-test.mjs",
+    "test:matn": "npx esbuild static/matn-test.ts --bundle --platform=node --format=esm --outfile=/tmp/matn-test.mjs --log-level=error && node /tmp/matn-test.mjs"
   }
 }
