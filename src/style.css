@@ -433,8 +433,10 @@ body {
     display: inline-flex;
     align-items: baseline;
     gap: 3px;
-    font-size: 14px;
-    color: var(--ink-2);
+    /* big enough that ٥ and ٠ never read the same */
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
 

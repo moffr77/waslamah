@@ -100,7 +100,7 @@ function clock12(at: Date, timeZone: string): { time: string; suffix: string } {
         minute: '2-digit',
         hour12: true,
     }).formatToParts(at);
-    const hour = parts.find((part) => part.type === 'hour')?.value ?? '00';
+    const hour = String(Number(parts.find((part) => part.type === 'hour')?.value ?? '0'));
     const minute = parts.find((part) => part.type === 'minute')?.value ?? '00';
     const period = (parts.find((part) => part.type === 'dayPeriod')?.value ?? 'am').toLowerCase();
     return { time: arDigits(`${hour}:${minute}`), suffix: period.startsWith('p') ? 'م' : 'ص' };
@@ -955,7 +955,7 @@ function CalendarPanel({ city, method, asrHanafi, rounding }: { city: City; meth
                 const parts = shiftParts(today, 3 - index);
                 const at = new Date(Date.UTC(parts.y, parts.m - 1, parts.d, 12));
                 const weekday = new Intl.DateTimeFormat('en-US', { timeZone: city.tz, weekday: 'short' }).format(at);
-                return { parts, offset: 3 - index, weekday: SHORT_WEEKDAYS[weekday] ?? '', hijri: hijriOf(at, city.tz) };
+                return { parts, offset: 3 - index, weekday: SHORT_WEEKDAYS[weekday] ?? '', weekdayKey: weekday, hijri: hijriOf(at, city.tz) };
             }),
         [today.y, today.m, today.d, city.tz],
     );
@@ -973,7 +973,8 @@ function CalendarPanel({ city, method, asrHanafi, rounding }: { city: City; meth
                     </button>
                     <span className="month-label">
                         <span>
-                            {monthName} {arDigits(selected.y)}
+                            {WEEKDAYS[week.find((day) => day.offset === offset)?.weekdayKey ?? ''] ?? ''}{' '}
+                            {arDigits(selected.d)} {monthName} {arDigits(selected.y)}
                         </span>
                         <span className="month-sub">
                             <bdi>{arDigits(hijri.d)}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} <bdi>{arDigits(hijri.y)}</bdi>هـ
@@ -1142,7 +1143,7 @@ function FastingPanel({ city, method, asrHanafi, rounding }: { city: City; metho
                 <p className="block-label">الصيام المسنون</p>
                 <ul className="plain-list">
                     <li>الاثنين والخميس من كل أسبوع.</li>
-                    <li>الأيام البيض: {arDigits(13)} و{arDigits(14)} و{arDigits(15)} من الشهر الهجري.</li>
+                    <li>الأيام البيض: الثالث عشر والرابع عشر والخامس عشر من الشهر الهجري.</li>
                     <li>ستة أيام من شوال بعد رمضان.</li>
                     <li>يوم عرفة لغير الحاج، ويوم عاشوراء ويوم قبله.</li>
                 </ul>

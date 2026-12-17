@@ -210,7 +210,7 @@ export function KhatmaScreen() {
                 </article>
 
                 <article className="frame src-card">
-                    <p className="src-note">خطة الختمة · كل يوم {digits(khatma.plan)} صفحة</p>
+                    <p className="src-note">خطة الختمة · كل يوم {digits(khatma.plan)} {khatma.plan === 1 ? 'صفحة' : khatma.plan === 2 ? 'صفحتان' : 'صفحات'}</p>
                     <div className="chips-row">
                         {[1, 2, 4, 10, 20].map((plan) => (
                             <button
