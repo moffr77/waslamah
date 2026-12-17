@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { ClampText } from './ClampText';
+import { useFavorites } from './favorites';
+import { copyText } from './clipboard';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TextField } from '@instinct/files';
 import { loadSearchIndex } from './search';
 import { normalizeAr } from './search';
@@ -15,6 +18,19 @@ export function HadithPanel() {
     const [query, setQuery] = useState('');
     const [shown, setShown] = useState(PAGE);
     const [open, setOpen] = useState<string | null>(null);
+    // Ids whose text is really cut by the clamp; only those get "read fully".
+    const [cut, setCut] = useState<Set<string>>(new Set());
+    const fav = useFavorites();
+    const [note, setNote] = useState('');
+    const markCut = useCallback((id: string, isCut: boolean) => {
+        setCut((prev) => {
+            if (prev.has(id) === isCut) return prev;
+            const next = new Set(prev);
+            if (isCut) next.add(id);
+            else next.delete(id);
+            return next;
+        });
+    }, []);
 
     useEffect(() => {
         let live = true;
@@ -28,6 +44,11 @@ export function HadithPanel() {
             live = false;
         };
     }, []);
+
+    const copyHadith = async (text: string, ref: string) => {
+        const ok = await copyText(`${text}\n\n${ref}`);
+        setNote(ok ? 'اتنسخ الحديث.' : 'مقدرناش ننسخ الحديث دلوقتي.');
+    };
 
     const rows = useMemo(() => {
         if (!books || !norm) return [];
@@ -58,6 +79,7 @@ export function HadithPanel() {
 
             <section className="sheet">
                 {stage ? <p className="note is-live">{stage}</p> : null}
+                {note ? <p className="note is-live">{note}</p> : null}
 
                 <div className="chips-row">
                     <button type="button" className={`chip${bookId === 'all' ? ' is-on' : ''}`} onClick={() => { setBookId('all'); setShown(PAGE); }}>
@@ -88,16 +110,51 @@ export function HadithPanel() {
                                     {row.book} — حديث <bdi>{arDigits(row.n)}</bdi>
                                     {row.chapter ? <span className="src-chapter">{row.chapter}</span> : null}
                                 </span>
+                                {cut.has(row.id) || open === row.id ? (
+                                    <button
+                                        type="button"
+                                        className="src-more"
+                                        onClick={() => setOpen(open === row.id ? null : row.id)}
+                                    >
+                                        {open === row.id ? 'اقصر' : 'اقرأ كامل'}
+                                    </button>
+                                ) : null}
+                            </div>
+                            <ClampText
+                                text={row.text}
+                                open={open === row.id}
+                                id={row.id}
+                                className="src-text"
+                                onOverflow={markCut}
+                            />
+                            {row.grade ? <p className="src-note">الدرجة كما في المصدر: {row.grade}</p> : null}
+                            <div className="src-actions">
                                 <button
                                     type="button"
                                     className="src-more"
-                                    onClick={() => setOpen(open === row.id ? null : row.id)}
+                                    onClick={() => {
+                                        void copyHadith(row.text, `${row.book} — حديث ${arDigits(row.n)}`);
+                                    }}
                                 >
-                                    {open === row.id ? 'اقصر' : 'اقرأ كامل'}
+                                    نسخ
+                                </button>
+                                <button
+                                    type="button"
+                                    className="src-more"
+                                    aria-pressed={fav.has(row.id)}
+                                    onClick={() =>
+                                        fav.toggle({
+                                            id: row.id,
+                                            kind: 'hadith',
+                                            ref: `${row.book} — حديث ${arDigits(row.n)}`,
+                                            text: row.text,
+                                            note: row.chapter ? `الباب: ${row.chapter}` : 'الحديث',
+                                        })
+                                    }
+                                >
+                                    {fav.has(row.id) ? '★ محفوظ' : '☆ احفظ'}
                                 </button>
                             </div>
-                            <p className={`src-text${open === row.id ? ' is-open' : ''}`}>{row.text}</p>
-                            {row.grade ? <p className="src-note">الدرجة كما في المصدر: {row.grade}</p> : null}
                         </article>
                     ))}
                 </div>

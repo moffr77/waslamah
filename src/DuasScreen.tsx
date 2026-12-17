@@ -3,6 +3,7 @@ import { NavLink } from '@instinct/files';
 import { ayahText, surahName } from './corpus';
 import { arDigits } from './prayer';
 import { Chevron } from './icons';
+import { copyText } from './clipboard';
 
 /* Duas taken from the Qur'an itself: each card prints the ayah exactly as it is
    in the bundled mushaf text and names its surah and ayah. Nothing is retyped
@@ -107,23 +108,19 @@ export function DuasScreen() {
     );
 
     const copy = async (text: string, ref: string) => {
-        try {
-            await copy(text, ref);
-        } catch {
-            setNote('مقدرناش نشارك الدعاء دلوقتي.');
-        }
+        const ok = await copyText(`${text}\n\n${ref}`);
+        setNote(ok ? 'اتنسخ الدعاء، الصقه في أي مكان.' : 'مقدرناش ننسخ الدعاء دلوقتي.');
     };
 
     const share = async (text: string, ref: string) => {
         try {
-            if (navigator.share) {
-                await navigator.share({ title: ref, text: `${text}\n\n${ref}` });
+            if (!navigator.share) {
+                await copy(text, ref);
                 return;
             }
-            await navigator.clipboard.writeText(`${text}\n\n${ref}`);
-            setNote('اتنسخ الدعاء، الصقه في أي مكان.');
+            await navigator.share({ title: ref, text: `${text}\n\n${ref}` });
         } catch {
-            setNote('مقدرناش ننسخ الدعاء دلوقتي.');
+            setNote('مقدرناش نشارك الدعاء دلوقتي.');
         }
     };
 

@@ -717,7 +717,7 @@ function AdhkarPanel({ city }: { city: City }) {
                                         <span className="counter-value">
                                             <bdi>{`${arDigits(count)} من ${arDigits(item.repeat)}`}</bdi>
                                         </span>
-                                        <span className="counter-hint">{complete ? 'تم' : 'سبّح'}</span>
+                                        <span className="counter-hint">{complete ? 'تم' : 'عدّ'}</span>
                                     </button>
                                 </article>
                             );
@@ -831,8 +831,8 @@ function TasbeehPanel() {
                 </div>
 
                 <button type="button" className="tap-area" onClick={tap} aria-label="عدّ التسبيح">
-                    <span className="tap-count" dir="ltr">
-                        {arDigits(count)} / {target > 0 ? arDigits(target) : '∞'}
+                    <span className="tap-count">
+                        {target > 0 ? `${arDigits(count)} من ${arDigits(target)}` : arDigits(count)}
                     </span>
                     <span className="tap-rounds">
                         الجولات: <bdi>{arDigits(rounds)}</bdi>
