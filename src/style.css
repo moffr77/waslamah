@@ -4059,3 +4059,50 @@ html.is-reading .reader-bar {
     line-height: 1.8;
     color: var(--ink-2);
 }
+
+/* ------------------------------------------------------------ qibla dial */
+
+.dial-word {
+    fill: var(--ink-2);
+    font-family: var(--app-font);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-anchor: middle;
+}
+
+.dial-qibla-arrow {
+    fill: var(--gold);
+}
+
+.dial-kaaba {
+    fill: var(--gold);
+    stroke: var(--sheet);
+    stroke-width: 1.2;
+}
+
+.dial-kaaba-band {
+    stroke: var(--sheet);
+    stroke-width: 1.4;
+}
+
+.dial-qibla-label {
+    fill: var(--gold-ink);
+    font-family: var(--app-font);
+    font-size: 10.5px;
+    text-anchor: middle;
+}
+
+.dial-needle path {
+    fill: var(--green);
+    opacity: 0.9;
+}
+
+.dial-needle.is-aligned path {
+    fill: #4fd39a;
+    opacity: 1;
+}
+
+.qibla-state.is-near {
+    border-color: var(--gold);
+    color: var(--ink);
+}

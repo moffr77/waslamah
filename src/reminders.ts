@@ -49,6 +49,19 @@ export const DEFAULT_REMINDERS: Reminder[] = [
         sound: true,
     },
     {
+        id: 'friday',
+        title: 'تذكير الجمعة',
+        body: 'سورة الكهف والصلاة على النبي ﷺ',
+        route: '#/quran/18',
+        hour: 9,
+        minute: 0,
+        // Friday only. The APK reads these as java.util.Calendar day numbers
+        // (1 = Sunday … 6 = Friday), which is what Reminders.nextOccurrence compares.
+        days: [6],
+        enabled: true,
+        sound: true,
+    },
+    {
         id: 'tasbeeh',
         title: 'تذكير التسبيح',
         body: 'سبحان الله وبحمده، سبحان الله العظيم',

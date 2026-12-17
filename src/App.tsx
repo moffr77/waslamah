@@ -496,10 +496,14 @@ function QiblaPanel({ city }: { city: City }) {
         }
     };
 
-    const needle = bearing - (heading ?? 0);
-    // The shortest way round the dial, so "aligned" works either side of north.
-    const offBy = heading === null ? null : Math.abs((((needle + 540) % 360) - 180));
+    // The dial stays north-up. The golden needle shows where the phone points,
+    // the kaaba marker sits at the qibla bearing, and "aligned" is the gap
+    // between them.
+    const deviceAngle = heading ?? 0;
+    const delta = heading === null ? null : ((bearing - deviceAngle + 540) % 360) - 180;
+    const offBy = delta === null ? null : Math.abs(delta);
     const aligned = offBy !== null && offBy <= 5;
+    const near = offBy !== null && offBy > 5 && offBy <= 15;
     const weak = accuracy !== null && accuracy > 25;
 
     return (
@@ -531,14 +535,16 @@ function QiblaPanel({ city }: { city: City }) {
                     </div>
                 </div>
 
-                <p className={`qibla-state${aligned ? ' is-aligned' : ''}`}>
+                <p className={`qibla-state${aligned ? ' is-aligned' : near ? ' is-near' : ''}`}>
                     {state !== 'on'
                         ? 'شغّل البوصلة عشان السهم يتحرك مع الموبايل'
                         : aligned
                           ? 'أنت في اتجاه القبلة ✓'
                           : offBy === null
                             ? 'بندوّر على قراءة البوصلة…'
-                            : `لف الموبايل ${arDigits(Math.round(offBy))}° ${(((needle + 540) % 360) - 180) > 0 ? 'يمين' : 'شمال'}`}
+                            : near
+                              ? `قريب جدًا · ${arDigits(Math.round(offBy))}° ${(delta ?? 0) > 0 ? 'يمين' : 'شمال'}`
+                              : `لف الموبايل ${arDigits(Math.round(offBy))}° ${(delta ?? 0) > 0 ? 'يمين' : 'شمال'}`}
                 </p>
                 {state === 'on' && (weak || accuracy === null) ? (
                     <p className="qibla-hint">
@@ -565,21 +571,37 @@ function QiblaPanel({ city }: { city: City }) {
                                 />
                             );
                         })}
-                        <text x="120" y="50" className="dial-letter">ش</text>
-                        <text x="192" y="126" className="dial-letter">ق</text>
-                        <text x="120" y="202" className="dial-letter">ج</text>
-                        <text x="48" y="126" className="dial-letter">غ</text>
-                        <g transform={`rotate(${needle} 120 120)`}>
-                            <path d="M120 42 136 122 120 110 104 122Z" className="dial-needle" />
-                            <path d="M120 198 128 122 120 130 112 122Z" className="dial-tail" />
+                        <text x="120" y="46" className="dial-word">شمال</text>
+                        <text x="196" y="124" className="dial-word">شرق</text>
+                        <text x="120" y="206" className="dial-word">جنوب</text>
+                        <text x="44" y="124" className="dial-word">غرب</text>
+
+                        {/* where the phone is pointing right now (under the marker) */}
+                        <g transform={`rotate(${deviceAngle} 120 120)`} className={aligned ? 'dial-needle is-aligned' : 'dial-needle'}>
+                            <path d="M120 62 131 124 120 116 109 124Z" />
                         </g>
+
+                        {/* the qibla marker stays put at the true bearing, on top */}
+                        <g transform={`rotate(${bearing} 120 120)`} className="dial-qibla">
+                            <path d="M120 12 130 32 110 32Z" className="dial-qibla-arrow" />
+                            <rect x="112" y="32" width="16" height="15" rx="2" className="dial-kaaba" />
+                            <path d="M112 37h16" className="dial-kaaba-band" />
+                        </g>
+                        <text
+                            x="120"
+                            y="120"
+                            className="dial-qibla-label"
+                            transform={`rotate(${bearing} 120 120) translate(0 -60) rotate(${-bearing} 120 120)`}
+                        >
+                            القبلة
+                        </text>
                         <circle cx="120" cy="120" r="10" className="dial-hub" />
                         <circle cx="120" cy="120" r="4" className="dial-hub-dot" />
                     </svg>
                     <p className="dial-hint">
                         {state === 'on' && heading !== null
-                            ? 'لفّ بالموبايل ببطء لحد ما السهم الدهبي يقف على القبلة.'
-                            : 'السهم الدهبي بيشاور على القبلة. شغّل بوصلة الموبايل يتظبط مع اتجاهك.'}
+                            ? 'السهم الدهبي بيوضّح اتجاه الموبايل. لفّ ببطء لحد ما السهم يلمس علامة القبلة.'
+                            : 'علامة القبلة ثابتة على اتجاهها. شغّل البوصلة عشان السهم الدهبي يتحرك مع موبايلك.'}
                     </p>
                 </div>
 
