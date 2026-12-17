@@ -13,6 +13,8 @@ import { STORIES } from './data/stories';
 import { APP_VERSION } from './version';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+import { MORNING } from './adhkar';
+
 const digits = (value: number) =>
     String(value)
         .split('')
@@ -182,6 +184,85 @@ export function QuickRow() {
                 <NavLink key={item.to} to={item.to} className="quick-pill">
                     <GoldIcon name={item.name} size={22} />
                     <span>{item.label}</span>
+                </NavLink>
+            ))}
+        </div>
+    );
+}
+
+/* ------------------------------------------------------- home: daily cards */
+
+/** Ayah, hadith and dhikr of the day, each one carrying its own source. */
+export function DailyCards({ onOpen }: { onOpen: (route: string) => void }) {
+    const quote = useDailyQuote();
+    const [hadith, setHadith] = useState<{ text: string; ref: string; grade: string } | null>(null);
+    useEffect(() => {
+        let live = true;
+        void loadHadith()
+            .then((books) => {
+                // Riyad al-Salihin and the forty hadiths read as matn, not as a chain of
+                // narrators, which is what a card on the home screen needs.
+                const book = books.find((entry) => entry.id === 'nawawi') ?? books.find((entry) => entry.id === 'bukhari') ?? books[0];
+                if (!book || book.items.length === 0) return;
+                const item = book.items[dayOfYear(new Date()) % book.items.length];
+                if (live) {
+                    setHadith({
+                        text: item.text,
+                        ref: `${book.name} · حديث ${digits(item.n)}`,
+                        grade: item.grade ?? '',
+                    });
+                }
+            })
+            .catch(() => {});
+        return () => {
+            live = false;
+        };
+    }, []);
+    const dhikr = MORNING[dayOfYear(new Date()) % MORNING.length];
+    return (
+        <div className="daily-list">
+            <button type="button" className="frame daily-card" onClick={() => onOpen('/quran')}>
+                <span className="daily-kicker">آية اليوم</span>
+                <span className="daily-text">{quote.text}</span>
+                <span className="daily-ref">{quote.ref}</span>
+            </button>
+            <button type="button" className="frame daily-card" onClick={() => onOpen('/hadith')}>
+                <span className="daily-kicker">حديث اليوم</span>
+                <span className="daily-text">{hadith ? hadith.text.slice(0, 220) + (hadith.text.length > 220 ? '…' : '') : 'بيتجهّز…'}</span>
+                <span className="daily-ref">
+                    {hadith ? hadith.ref : ''}
+                    {hadith && hadith.grade ? ` · ${hadith.grade}` : ''}
+                </span>
+            </button>
+            <button type="button" className="frame daily-card" onClick={() => onOpen('/adhkar')}>
+                <span className="daily-kicker">ذكر اليوم</span>
+                <span className="daily-text">{dhikr.text.length > 200 ? dhikr.text.slice(0, 200) + '…' : dhikr.text}</span>
+                <span className="daily-ref">من أذكار الصباح · حصن المسلم{dhikr.repeat > 1 ? ` · ${digits(dhikr.repeat)} مرات` : ''}</span>
+            </button>
+        </div>
+    );
+}
+
+/** The sections of the app, one tap each. Only screens that exist are listed. */
+export function SectionGrid() {
+    const items = [
+        { to: '/quran', name: 'quran', label: 'القرآن' },
+        { to: '/hadith', name: 'hadith', label: 'الحديث' },
+        { to: '/adhkar', name: 'adhkar', label: 'الأذكار' },
+        { to: '/duaa', name: 'duas', label: 'الأدعية' },
+        { to: '/qibla', name: 'qibla', label: 'القبلة' },
+        { to: '/prayers', name: 'prayers', label: 'المواقيت' },
+        { to: '/fasting', name: 'fasting', label: 'الصيام' },
+        { to: '/calendar', name: 'calendar', label: 'التقويم' },
+    ];
+    return (
+        <div className="section-grid">
+            {items.map((item) => (
+                <NavLink key={item.to} to={item.to} className="section-tile">
+                    <span className="section-tile-icon">
+                        <GoldIcon name={item.name} size={24} />
+                    </span>
+                    <span className="section-tile-label">{item.label}</span>
                 </NavLink>
             ))}
         </div>

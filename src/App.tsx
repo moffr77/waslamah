@@ -14,7 +14,9 @@ import {
     FavoritesScreen,
     AdhkarNow,
     ContinueReading,
+    DailyCards,
     QuickRow,
+    SectionGrid,
     MoreScreen,
     QuotesScreen,
     ReminderScreen,
@@ -32,6 +34,7 @@ import { publishReminders } from './reminders';
 publishReminders();
 import { MapStrip, MosqueScene, MosqueSkyline, PatternBackdrop } from './art';
 import { BellIcon, Chevron, CloseIcon, PrayerGlyph, TabIcon, TileGlyph, type TabName } from './icons';
+import { BrandMark, Splash } from './brand';
 import { hijriLabel, hijriOf } from './hijri';
 import {
     METHODS,
@@ -406,6 +409,13 @@ function HomePanel({
                 </section>
             ) : null}
 
+            <section className="home-greet">
+                <p className="greet-hi">السلام عليكم</p>
+                <p className="greet-date">
+                    {hijriLabel(hijriOf(now, city.tz))} · {dayLabel(now, city.tz)}
+                </p>
+            </section>
+
             <NavLink to="/prayers" className="frame next-hero">
                 <span className="next-hero-art" aria-hidden="true">
                     <MosqueSkyline />
@@ -421,13 +431,13 @@ function HomePanel({
 
             <AdhanHealthChip />
 
+            <DailyCards onOpen={navigate} />
+
             <ContinueReading />
 
             <AdhkarNow />
 
-            <QuickRow />
-
-            <RotatingAyah onOpen={navigate} />
+            <SectionGrid />
 
         </div>
     );
@@ -1106,6 +1116,7 @@ export default function App() {
     // How the minute is rounded: the Egyptian Authority tables (default, what
     // the mosques around here announce) or Google's nearest-minute values.
     const [rounding, setRounding, roundingSaved] = useStored<Rounding>('deen.rounding.v1', 'authority');
+    const [splash, setSplash] = useState(true);
     // One-time reset of the Asr madhab. An earlier build could leave "الحنفي"
     // stored, and then Asr ran about 40 minutes late for Egypt: the Egyptian
     // General Authority method that Google shows uses the majority rule (shadow
@@ -1126,7 +1137,6 @@ export default function App() {
     const [locMode, setLocMode, locModeSaved] = useStored<'auto' | 'city'>('deen.loc.mode.v1', 'auto');
     const [locAsked, setLocAsked] = useStored<boolean>('deen.loc.asked.v1', false);
     const device = useDeviceLocation();
-    const [splash, setSplash] = useState(true);
     const favorites = useFavorites();
     const [help, setHelp] = useState(false);
     const [adhan, setAdhan] = useState<Timing | null>(null);
@@ -1234,10 +1244,17 @@ export default function App() {
     return (
         <FileCard dir="rtl" lang="ar">
             <div className="app" data-theme={theme}>
-            <Splash done={!splash} />
+                {splash ? <Splash onDone={() => setSplash(false)} /> : null}
             <PatternBackdrop />
-            <div className="appbar">
-                <Header title="واسلاماه" fact={place.name} />
+            <div className="appbar brand-head">
+                <div className="brand-lockup">
+                    <BrandMark size={40} />
+                    <div className="brand-words">
+                        <span className="brand-name">واسلاماه</span>
+                        <span className="brand-tag">دينك.. حياتك.. نجاتك.</span>
+                    </div>
+                </div>
+                <span className="brand-place">{place.name}</span>
                 <button
                     type="button"
                     className="appbar-help"

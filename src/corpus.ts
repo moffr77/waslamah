@@ -40,7 +40,12 @@ export function loadHadith(): Promise<HadithBook[]> {
         return raw.map(([id, name, items]) => ({
             id,
             name,
-            items: items.map(([n, body, grade]) => (grade ? { n, text: body, grade } : { n, text: body })),
+            items: items.map(([n, body, grade]) => {
+                // The source keeps its own line breaks as <br> tags; shown raw they
+                // print as literal markup, so they become spaces here.
+                const clean = body.replace(/<\s*\/?\s*br\s*\/?\s*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s{2,}/g, ' ').trim();
+                return grade ? { n, text: clean, grade } : { n, text: clean };
+            }),
         }));
     });
     return hadithPromise;
