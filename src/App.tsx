@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Closing, FileCard, Header, NavLink, Route, Routes, useNavigate } from '@instinct/files';
 import { CITIES, DEFAULT_CITY, type City } from './cities';
+import { arCount } from './num';
 import { SETS, type DhikrSetId } from './adhkar';
 import { QuranPanel } from './QuranPanel';
 import { AskPanel } from './AskPanel';
