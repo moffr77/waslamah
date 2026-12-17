@@ -11,14 +11,39 @@ export type CardInput = {
 
 const W = 1080;
 const H = 1350;
+/* The card never cuts a hadith and never shrinks below a readable size. If the
+   text does not fit at MIN_SIZE, there is no card: shareCard says so and the
+   screen offers the text instead. 4,486 characters (the longest matn in the
+   corpus) would need about 12px on a 1080×1350 card, which is not readable. */
+const MIN_SIZE = 26;
+const MAX_SIZE = 96;
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+export type CardLayout = { size: number; lines: string[]; height: number; fits: boolean };
+
+/** The card's text decision, with the measuring handed in so it can be tested. */
+export function layoutCard(
+    text: string,
+    measure: (text: string, size: number) => number,
+    maxWidth = W - 220,
+    region = H - 300 - 280,
+): CardLayout {
+    for (let size = MAX_SIZE; size >= MIN_SIZE; size -= 2) {
+        const lines = wrapWith(measure, text, maxWidth, size);
+        const height = (lines.length - 1) * size * 1.9 + size;
+        if (height <= region) return { size, lines, height, fits: true };
+    }
+    const lines = wrapWith(measure, text, maxWidth, MIN_SIZE);
+    return { size: MIN_SIZE, lines, height: (lines.length - 1) * MIN_SIZE * 1.9 + MIN_SIZE, fits: false };
+}
+
+/** Split on spaces only: the words and their order are never touched. */
+function wrapWith(measure: (text: string, size: number) => number, text: string, maxWidth: number, size: number): string[] {
     const words = text.split(/\s+/).filter(Boolean);
     const lines: string[] = [];
     let line = '';
     for (const word of words) {
         const next = line ? `${line} ${word}` : word;
-        if (ctx.measureText(next).width > maxWidth && line) {
+        if (measure(next, size) > maxWidth && line) {
             lines.push(line);
             line = word;
         } else {
@@ -29,7 +54,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
     return lines;
 }
 
-async function drawCard({ text, ref, kicker }: CardInput): Promise<Blob> {
+async function drawCard({ text, ref, kicker }: CardInput): Promise<Blob | null> {
     // Wait for the Qur'an face so the card matches what the app shows.
     try {
         await document.fonts.load('600 56px "Amiri Quran"');
@@ -89,16 +114,25 @@ async function drawCard({ text, ref, kicker }: CardInput): Promise<Blob> {
         const lineHeight = size * 1.9;
         return { height: (lines.length - 1) * lineHeight + firstAscent + lastDescent, firstAscent, lastDescent };
     };
-    // size the text so a long hadith still fits the card; short text gets a larger face
-    let size = 96;
-    let lines: string[] = [];
-    let ink = { height: 0, firstAscent: 0, lastDescent: 0 };
-    for (; size >= 30; size -= 2) {
-        ctx.font = `600 ${size}px "Amiri Quran", "Noto Naskh Arabic", serif`;
-        lines = wrap(ctx, text, W - 220);
-        ink = inkOf(lines, size);
-        if (ink.height <= bottom - top) break;
+    // size the text so a long hadith still fits the card; short text gets a larger face.
+    // When it cannot fit at a readable size the card is refused, never cut.
+    const layout = layoutCard(
+        text,
+        (sample, size) => {
+            ctx.font = `600 ${size}px "Amiri Quran", "Noto Naskh Arabic", serif`;
+            return ctx.measureText(sample).width;
+        },
+        W - 220,
+        bottom - top,
+    );
+    if (!layout.fits) {
+        (window as unknown as { __lastCardFits?: boolean }).__lastCardFits = false;
+        return null;
     }
+    const size = layout.size;
+    const lines = layout.lines;
+    ctx.font = `600 ${size}px "Amiri Quran", "Noto Naskh Arabic", serif`;
+    const ink = inkOf(lines, size);
     const lineHeight = size * 1.9;
     const centre = (top + bottom) / 2;
     let y = centre - (ink.height - ink.firstAscent - ink.lastDescent) / 2 + ink.firstAscent;
@@ -122,11 +156,15 @@ async function drawCard({ text, ref, kicker }: CardInput): Promise<Blob> {
 }
 
 /** Share the card as a picture; falls back to downloading it. */
-export async function shareCard(input: CardInput): Promise<'shared' | 'downloaded' | 'failed'> {
-    // test hook: lets the checks compare the text on the card with the text on screen
+export type CardOutcome = 'shared' | 'downloaded' | 'failed' | 'too-long';
+
+export async function shareCard(input: CardInput): Promise<CardOutcome> {
+    // test hooks: let the checks compare the text on the card with the text on screen
     (window as unknown as { __lastCard?: CardInput }).__lastCard = input;
+    (window as unknown as { __lastCardFits?: boolean }).__lastCardFits = undefined;
     try {
         const blob = await drawCard(input);
+        if (!blob) return 'too-long';
         const file = new File([blob], 'waslamah-card.png', { type: 'image/png' });
         const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
         if (nav.share && nav.canShare?.({ files: [file] })) {
@@ -150,6 +188,7 @@ export async function shareCard(input: CardInput): Promise<'shared' | 'downloade
 /** Used by the tests and the preview: the card as a data URL. */
 export async function cardDataUrl(input: CardInput): Promise<string> {
     const blob = await drawCard(input);
+    if (!blob) throw new Error('the text does not fit a readable card');
     return await new Promise<string>((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));

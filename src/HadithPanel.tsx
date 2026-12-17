@@ -176,7 +176,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                     {row.book} — حديث <bdi>{arDigits(row.n)}</bdi>
                                     {row.chapter ? <span className="src-chapter">{row.chapter}</span> : null}
                                 </span>
-                                {cut.has(row.id) || open === row.id ? (
+                                {cut.has(row.id) || open === row.id || row.matn > 0 ? (
                                     <button
                                         type="button"
                                         className="src-more is-action"
@@ -195,7 +195,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                 ) : null}
                             </div>
                             <ClampText
-                                text={row.text}
+                                text={open === row.id ? row.text : matnText(row.text, row.matn)}
                                 open={open === row.id}
                                 id={row.id}
                                 className="src-text"
@@ -226,7 +226,9 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                                     ? 'اتفتحت المشاركة بالكارت.'
                                                     : outcome === 'downloaded'
                                                       ? 'تم تنزيل كارت الحديث.'
-                                                      : 'تعذّر إنشاء الكارت.',
+                                                      : outcome === 'too-long'
+                                                        ? 'الحديث أطول من إنه يتحوّل لكارت مقروء — انسخه أو شاركه نصًا.'
+                                                        : 'تعذّر إنشاء الكارت.',
                                             ),
                                         );
                                     }}
@@ -248,7 +250,9 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                                         ? 'اتفتحت المشاركة بالكارت الكامل.'
                                                         : outcome === 'downloaded'
                                                           ? 'تم تنزيل كارت الحديث الكامل.'
-                                                          : 'تعذّر إنشاء الكارت.',
+                                                          : outcome === 'too-long'
+                                                            ? 'الحديث أطول من إنه يتحوّل لكارت مقروء — انسخه أو شاركه نصًا.'
+                                                            : 'تعذّر إنشاء الكارت.',
                                                 ),
                                             );
                                         }}
