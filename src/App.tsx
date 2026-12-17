@@ -643,6 +643,10 @@ function AdhkarPanel({ city }: { city: City }) {
     const [store, setStore, saved] = useStored<AdhkarStore>('deen.adhkar.v1', {});
     const [openSet, setOpenSet] = useState<DhikrSetId | null>(null);
     const today = dayKey(localParts(new Date(), city.tz));
+    // Taps land faster than React re-renders, so every write reads the newest
+    // store from here instead of the one captured when the card was drawn.
+    const storeRef = useRef(store);
+    storeRef.current = store;
 
     const progressOf = (id: DhikrSetId) => {
         const set = SETS.find((entry) => entry.id === id) ?? SETS[0];
@@ -654,14 +658,23 @@ function AdhkarPanel({ city }: { city: City }) {
 
     const bump = (id: DhikrSetId, itemId: number, repeat: number) => {
         if (!saved.ready) return;
-        const { counts } = progressOf(id);
+        const current = storeRef.current;
+        const entry = current[id];
+        const counts = entry && entry.day === today ? entry.counts : {};
         const base = counts[String(itemId)] ?? 0;
-        setStore({ ...store, [id]: { day: today, counts: { ...counts, [String(itemId)]: Math.min(repeat, base + 1) } } });
+        const next: AdhkarStore = {
+            ...current,
+            [id]: { day: today, counts: { ...counts, [String(itemId)]: Math.min(repeat, base + 1) } },
+        };
+        storeRef.current = next;
+        setStore(next);
     };
 
     const reset = (id: DhikrSetId) => {
         if (!saved.ready) return;
-        setStore({ ...store, [id]: { day: today, counts: {} } });
+        const next: AdhkarStore = { ...storeRef.current, [id]: { day: today, counts: {} } };
+        storeRef.current = next;
+        setStore(next);
     };
 
     if (openSet) {
@@ -783,14 +796,23 @@ type Tasbeeh = { count: number; total: number; target: number; phrase: number };
 function TasbeehPanel() {
     const [state, setState, saved] = useStored<Tasbeeh>('deen.tasbeeh.v1', { count: 0, total: 0, target: 33, phrase: 0 });
     const { count, total, target, phrase } = state;
+    // Same as the adhkar counters: taps arrive faster than renders, so writes
+    // go through the newest state rather than the copy captured on draw.
+    const stateRef = useRef(state);
+    stateRef.current = state;
+    const write = (next: Tasbeeh) => {
+        stateRef.current = next;
+        setState(next);
+    };
     const beads = target > 0 ? Math.min(target, 33) : 33;
     const filled = target > 0 ? count : total % beads;
     const rounds = target > 0 ? Math.floor(total / target) + 1 : 1;
 
     const tap = () => {
         if (!saved.ready) return;
-        const next = count + 1;
-        setState({ ...state, count: target > 0 && next >= target ? 0 : next, total: total + 1 });
+        const live = stateRef.current;
+        const next = live.count + 1;
+        write({ ...live, count: live.target > 0 && next >= live.target ? 0 : next, total: live.total + 1 });
         try {
             navigator.vibrate?.(12);
         } catch {
@@ -826,7 +848,7 @@ function TasbeehPanel() {
                     value={target}
                     onChange={(next) => {
                         if (!saved.ready) return;
-                        setState({ ...state, target: next, count: 0 });
+                        write({ ...stateRef.current, target: next, count: 0 });
                     }}
                 />
 
@@ -837,7 +859,7 @@ function TasbeehPanel() {
                         aria-label="غيّر الذكر"
                         onClick={() => {
                             if (!saved.ready) return;
-                            setState({ ...state, phrase: (phrase + 1) % PHRASES.length, count: 0 });
+                            write({ ...stateRef.current, phrase: (stateRef.current.phrase + 1) % PHRASES.length, count: 0 });
                         }}
                     >
                         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -856,7 +878,7 @@ function TasbeehPanel() {
                         aria-label="صفّر العداد"
                         onClick={() => {
                             if (!saved.ready) return;
-                            setState({ ...state, count: 0, total: 0 });
+                            write({ ...stateRef.current, count: 0, total: 0 });
                         }}
                     >
                         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
