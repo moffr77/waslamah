@@ -15,7 +15,7 @@ import { HADITH_GZ } from '../src/data/hadith';
 import { MATN_OFFSETS, MATN_STATS } from '../src/data/matn';
 import { matnText } from '../src/matn';
 import { tidy } from '../src/tidy';
-import { matnBoundary } from '../src/matn-split';
+import { CHAIN, matnBoundary } from '../src/matn-split';
 
 const HARAKAT = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
 const MARKER = 'صلى الله عليه وسلم';
@@ -72,6 +72,32 @@ check('كل متن مقسوم = نص الحديث من الإزاحة لآخره
 check('كل متن مقسوم ٢٠ حرف على الأقل', shortMatn === 0, `${shortMatn} قصير`);
 check('مفيش متن فيه «صلى الله عليه وسلم»', matnWithBlessing === 0, `${matnWithBlessing} مخالف`);
 check('كل حديث اتساب كامل بيرجع نصه كامل', splitNotSuffix === 0, `${splitNotSuffix} مخالف`);
+
+// the four words that only ever belong to the chain must never appear in a matn
+let chainLeft = 0;
+const chainSamples: string[] = [];
+const lengths: number[] = [];
+let longerThanMost = 0;
+for (let index = 0; index < corpus.length; index += 1) {
+    const offset = offsets[index];
+    if (offset <= 0) continue;
+    const { text } = corpus[index];
+    const matn = matnText(text, offset);
+    lengths.push(matn.length);
+    if (CHAIN.test(matn)) {
+        chainLeft += 1;
+        if (chainSamples.length < 3) chainSamples.push(`${corpus[index].book} ${corpus[index].n}: ${matn.slice(0, 50)}`);
+    }
+    if (matn.length > text.length * 0.7) longerThanMost += 1;
+}
+check('مفيش متن فيه «حدثنا/حدثني/أخبرنا/أخبرني»', chainLeft === 0, `${chainLeft} مخالف`);
+for (const sample of chainSamples) console.log(`     مخالف: ${sample}…`);
+lengths.sort((a, b) => a - b);
+const at = (fraction: number): number => lengths[Math.min(lengths.length - 1, Math.floor(lengths.length * fraction))] ?? 0;
+console.log(
+    `     طول المتن: أقصر ${lengths[0]} · الوسيط ${at(0.5)} · أطول ${lengths[lengths.length - 1]} · متوسط ${Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length)}`,
+);
+console.log(`     متن أطول من ٧٠٪ من نص الحديث كله: ${longerThanMost} من ${lengths.length}`);
 check('عدد المقسوم في الملف = العدد في البيانات', splitCount === MATN_STATS.split, `${splitCount} = ${MATN_STATS.split}`);
 check(
     'مجموع المقسوم والمتروك = الكورpus',
@@ -111,11 +137,7 @@ const cases: { label: string; text: string; why: string }[] = [
         text: `حدثنا علي بن عبد الله قال حدثنا سفيان قال قال عمرو سمعت جابرا يقول قال رسول الله صلى الله عليه وسلم ${longMatn} ثم قال رسول الله صلى الله عليه وسلم ويل للأعقاب من النار`,
         why: 'أول ظهور مش الحد، والكارت كان هيبدأ من نص الكلام',
     },
-    {
-        label: 'ﷺ في أول النص (مش في آخر ٤٠٪)',
-        text: `قال رسول الله صلى الله عليه وسلم ${longMatn} ورواه أصحاب السنن بألفاظ متقاربة وفي بعضها زيادة`,
-        why: 'الحد مش في آخر ٤٠٪ من النص',
-    },
+
     {
         label: 'ﷺ في آخر النص ومفيش متن بعده',
         text: 'حدثنا عبد الله بن مسلمة عن مالك عن نافع عن ابن عمر رضي الله عنهما قال قال رسول الله صلى الله عليه وسلم',
@@ -127,6 +149,17 @@ for (const entry of cases) {
     const decided = matnBoundary(entry.text).offset;
     check(`«${entry.label}» → كارت كامل`, whole(entry.text) && decided === -1, `${entry.why} · القرار ${decided}`);
 }
+
+// the usual short-chain shape must split, and the split must start after the blessing
+const early = `حدثنا عبد الله بن يوسف قال أخبرنا مالك عن نافع عن عبد الله بن عمر رضي الله عنهما قال قال رسول الله صلى الله عليه وسلم ${longMatn}`;
+const earlyBoundary = matnBoundary(early);
+check(
+    'سند قصير ومتن طويل (ﷺ في أول النص) → بيتقسم',
+    earlyBoundary.offset > 0 && plain(early.slice(earlyBoundary.offset)).startsWith('إنما الأعمال'),
+    `الإزاحة ${earlyBoundary.offset}`,
+);
+const chainCase = `حدثنا قتيبة قال حدثنا الليث عن نافع عن ابن عمر رضي الله عنهما قال قال رسول الله صلى الله عليه وسلم ${longMatn} قال حدثنا بشر بن عمر`;
+check('متن فيه «حدثنا» بعد الحد → كارت كامل', matnBoundary(chainCase).offset === -1, matnBoundary(chainCase).reason);
 
 console.log(failures === 0 ? 'PASS' : `FAIL ${failures}`);
 process.exit(failures === 0 ? 0 : 1);

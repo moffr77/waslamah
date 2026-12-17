@@ -2,17 +2,22 @@
 // build that writes src/data/matn.ts, and by the test that checks it. The app
 // never runs this at display time.
 //
-// The rule is deliberately strict. A wrong cut changes the meaning of a hadith,
-// so anything uncertain is refused and the card shows the whole text instead:
+// A wrong cut changes the meaning of a hadith, so anything uncertain is refused
+// and the card shows the whole text instead. The guard is "the blessing appears
+// exactly once": that alone is what stops a cut inside the matn. The usual shape
+// "حدثنا فلان قال قال رسول الله ﷺ: ..." has a short chain and a long matn, so the
+// blessing sits early; its position is not evidence of anything.
 //   1. the blessing "صلى الله عليه وسلم" appears exactly once;
-//   2. it sits in the last 40% of the text;
-//   3. at least 20 characters of matn follow it;
-//   4. the matn does not still contain the blessing.
+//   2. at least 20 characters of matn follow it;
+//   3. the matn does not still contain the blessing;
+//   4. the matn does not contain a chain word (حدثنا / حدثني / أخبرنا / أخبرني).
 export const MARKER = 'صلى الله عليه وسلم';
 export const MIN_MATN = 20;
 const HARAKAT = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
+/** words that only ever belong to the chain of narrators */
+export const CHAIN = /(حدثنا|حدثني|أخبرنا|أخبرني|حَدَّثَنَا|حَدَّثَنِي|أَخْبَرَنَا|أَخْبَرَنِي)/;
 
-export type Reason = 'ok' | 'no-marker' | 'many-markers' | 'too-early' | 'too-short';
+export type Reason = 'ok' | 'no-marker' | 'many-markers' | 'too-short' | 'chain-left';
 
 /** The text without harakat, plus a map from each plain index back to the real one. */
 function flatten(text: string): { plain: string; where: number[] } {
@@ -63,11 +68,11 @@ export function matnBoundary(text: string): { offset: number; reason: Reason } {
     // the marker is longer in the text than in `plain` because of its harakat
     const afterMarker = where[firstPlain + MARKER.length];
     const end = afterMarker === undefined ? text.length : afterMarker;
-    if (start < text.length * 0.6) return { offset: -1, reason: 'too-early' };
     const matn = cleanStart(text.slice(end));
     if (matn.length < MIN_MATN) return { offset: -1, reason: 'too-short' };
     const offset = text.indexOf(matn, end);
     if (offset < 0) return { offset: -1, reason: 'too-short' };
     if (blessingPositions(matn).length > 0) return { offset: -1, reason: 'many-markers' };
+    if (CHAIN.test(matn)) return { offset: -1, reason: 'chain-left' };
     return { offset, reason: 'ok' };
 }

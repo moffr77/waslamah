@@ -8,9 +8,9 @@
 //
 // Rules (any failure = -1, and the card then shows the whole hadith):
 //   1. the blessing "صلى الله عليه وسلم" appears exactly once;
-//   2. it sits in the last 40% of the text (position >= 60%);
-//   3. at least 20 characters of matn follow it;
-//   4. the matn does not still contain the blessing.
+//   2. at least 20 characters of matn follow it;
+//   3. the matn does not still contain the blessing;
+//   4. the matn does not contain a chain word (حدثنا / حدثني / أخبرنا / أخبرني).
 import { gunzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -27,7 +27,7 @@ const raw = JSON.parse(gunzipSync(Buffer.from(HADITH_GZ, 'base64')).toString('ut
 const offsets: number[] = [];
 const byBook: { id: string; name: string; total: number; split: number; reasons: Record<string, number> }[] = [];
 const totals: Record<string, number> = { total: 0, split: 0 };
-for (const reason of ['no-marker', 'many-markers', 'too-early', 'too-short'] as Reason[]) totals[reason] = 0;
+for (const reason of ['no-marker', 'many-markers', 'too-short', 'chain-left'] as Reason[]) totals[reason] = 0;
 
 for (const [id, name, items] of raw) {
     const book = { id, name, total: items.length, split: 0, reasons: {} as Record<string, number> };
@@ -58,7 +58,7 @@ const lines = [
     '// the text, with at least 20 characters after it.',
     '//',
     `// corpus: ${totals.total} hadith · boundary established: ${totals.split} · kept whole: ${rejected}`,
-    `// kept whole because: no blessing ${totals['no-marker']} · blessing repeated ${totals['many-markers']} · blessing too early ${totals['too-early']} · matn too short ${totals['too-short']}`,
+    `// kept whole because: no blessing ${totals['no-marker']} · blessing repeated ${totals['many-markers']} · matn too short ${totals['too-short']} · chain word left ${totals['chain-left']}`,
     '',
     `export const MATN_OFFSETS: string = '${offsets.join(',')}';`,
     '',
@@ -69,7 +69,7 @@ const lines = [
     `    reasons: ${JSON.stringify({
         'no-marker': totals['no-marker'],
         'many-markers': totals['many-markers'],
-        'too-early': totals['too-early'],
+        'chain-left': totals['chain-left'],
         'too-short': totals['too-short'],
     })} as Record<string, number>,`,
     `    byBook: ${JSON.stringify(byBook)} as { id: string; name: string; total: number; split: number; reasons: Record<string, number> }[],`,
@@ -80,6 +80,6 @@ writeFileSync(path.resolve(process.cwd(), 'src/data/matn.ts'), lines.join('\n'),
 
 console.log(`corpus ${totals.total} · split ${totals.split} · whole ${rejected}`);
 console.log(
-    `no-marker ${totals['no-marker']} · many-markers ${totals['many-markers']} · too-early ${totals['too-early']} · too-short ${totals['too-short']}`,
+    `no-marker ${totals['no-marker']} · many-markers ${totals['many-markers']} · too-short ${totals['too-short']} · chain-left ${totals['chain-left']}`,
 );
 for (const book of byBook) console.log(`${book.id}: ${book.split}/${book.total} ${JSON.stringify(book.reasons)}`);
