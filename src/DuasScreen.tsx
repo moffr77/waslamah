@@ -4,6 +4,7 @@ import { ayahText, surahName } from './corpus';
 import { arDigits } from './prayer';
 import { Chevron } from './icons';
 import { copyText } from './clipboard';
+import { shareCard } from './shareCard';
 
 /* Duas taken from the Qur'an itself: each card prints the ayah exactly as it is
    in the bundled mushaf text and names its surah and ayah. Nothing is retyped
@@ -162,6 +163,27 @@ export function DuasScreen() {
                                         </button>
                                         <button type="button" className="dua-btn" onClick={() => void share(entry.text, `${entry.name} · آية ${arDigits(entry.ayah)}`)}>
                                             شارك
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="dua-btn"
+                                            onClick={() => {
+                                                void shareCard({
+                                                    text: entry.text,
+                                                    ref: `${entry.name} · آية ${arDigits(entry.ayah)}`,
+                                                    kicker: entry.theme,
+                                                }).then((outcome) =>
+                                                    setNote(
+                                                        outcome === 'shared'
+                                                            ? 'اتفتحت المشاركة بالكارت.'
+                                                            : outcome === 'downloaded'
+                                                              ? 'تم تنزيل كارت الدعاء.'
+                                                              : 'تعذّر إنشاء الكارت.',
+                                                    ),
+                                                );
+                                            }}
+                                        >
+                                            كارت
                                         </button>
                                     </span>
                                 </div>

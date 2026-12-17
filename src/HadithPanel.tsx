@@ -1,6 +1,7 @@
 import { ClampText } from './ClampText';
 import type { FavoritesApi } from './favorites';
 import { copyText } from './clipboard';
+import { shareCard } from './shareCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TextField } from '@instinct/files';
 import { loadHadith, type HadithBook } from './corpus';
@@ -201,6 +202,27 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                     }}
                                 >
                                     نسخ
+                                </button>
+                                <button
+                                    type="button"
+                                    className="src-more"
+                                    onClick={() => {
+                                        void shareCard({
+                                            text: row.text,
+                                            ref: `${row.book} — حديث ${arDigits(row.n)}`,
+                                            kicker: row.chapter,
+                                        }).then((outcome) =>
+                                            setNote(
+                                                outcome === 'shared'
+                                                    ? 'اتفتحت المشاركة بالكارت.'
+                                                    : outcome === 'downloaded'
+                                                      ? 'تم تنزيل كارت الحديث.'
+                                                      : 'تعذّر إنشاء الكارت.',
+                                            ),
+                                        );
+                                    }}
+                                >
+                                    كارت
                                 </button>
                                 <button
                                     type="button"
