@@ -15,7 +15,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
     const [books, setBooks] = useState<HadithBook[] | null>(null);
     const [norm, setNorm] = useState<Map<string, string[]>>(new Map());
     const [busy, setBusy] = useState(false);
-    const [stage, setStage] = useState('بنحمّل الأحاديث…');
+    const [stage, setStage] = useState('جارٍ تحميل الأحاديث…');
     const [bookId, setBookId] = useState('all');
     const [typed, setTyped] = useState('');
     const [query, setQuery] = useState('');
@@ -53,8 +53,10 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
     // Normalising 16,674 texts is the expensive part of a search, so it happens
     // for one book at a time and only once a search is actually typed.
     const terms = useMemo(() => normalizeAr(query).split(' ').filter((word) => word.length >= 3), [query]);
+    // Build the search index as soon as the corpus is in memory, not when the
+    // reader types the first letter.
     useEffect(() => {
-        if (!books || terms.length === 0 || norm.size > 0) return;
+        if (!books || norm.size > 0) return;
         let live = true;
         setBusy(true);
         void (async () => {
@@ -107,7 +109,15 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
             </header>
 
             <section className="sheet">
-                {stage ? <p className="note is-live">{stage}</p> : null}
+                {stage ? (
+                    <div className="hadith-skeleton" aria-hidden="true">
+                        <span className="skeleton-line" />
+                        <span className="skeleton-line short" />
+                        <span className="skeleton-line" />
+                        <span className="skeleton-line short" />
+                        <p className="note is-live">{stage}</p>
+                    </div>
+                ) : null}
                 {note ? <p className="note is-live">{note}</p> : null}
 
                 <div className="chips-row">

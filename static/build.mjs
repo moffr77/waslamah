@@ -23,8 +23,14 @@ const appVersion = arabic(`${major}.${minor}`).replace('.', '٫');
 const out = path.join(here, 'dist');
 mkdirSync(out, { recursive: true });
 
+// Two files on purpose: the app shell, and the hadith corpus loaded on demand by
+// corpus.ts. Keeping the corpus out of app.js is what keeps the first paint quick
+// on a phone.
 await build({
-    entryPoints: [path.join(here, 'entry.tsx')],
+    entryPoints: {
+        app: path.join(here, 'entry.tsx'),
+        hadith: path.join(here, 'hadith-data.ts'),
+    },
     bundle: true,
     minify: true,
     format: 'iife',
@@ -33,7 +39,7 @@ await build({
     loader: { '.tsx': 'tsx', '.ts': 'ts' },
     alias: { '@instinct/files': path.join(here, 'shim.tsx') },
     define: { 'process.env.NODE_ENV': '"production"', __APP_VERSION__: JSON.stringify(appVersion) },
-    outfile: path.join(out, 'app.js'),
+    outdir: out,
 });
 
 writeFileSync(

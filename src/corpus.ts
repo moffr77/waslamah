@@ -6,7 +6,6 @@
 
 import { SURAHS } from './quran';
 import { TAFSIR_GZ } from './data/tafsir';
-import { HADITH_GZ } from './data/hadith';
 
 export type HadithItem = { n: number; text: string; grade?: string; chapter?: string };
 export type HadithBook = { id: string; name: string; items: HadithItem[] };
@@ -16,6 +15,37 @@ function b64ToBytes(b64: string): Uint8Array {
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
     return bytes;
+}
+
+/* Source text arrives with the source's own spacing. Arabic punctuation sits
+   against the word before it, and a few words are spelled with alef maqsura in
+   the dataset where the standard spelling uses yaa. Both are fixed here once, at
+   load, so every screen shows the same text. */
+const SPACE_BEFORE_PUNCT = /\s+([،؛؟!:])/g;
+const YAA_FIXES: [RegExp, string][] = [
+    [/\bالوحى\b/g, 'الوحي'],
+    [/\bوالوحى\b/g, 'والوحي'],
+    [/\bالنبى\b/g, 'النبي'],
+    [/\bوالنبى\b/g, 'والنبي'],
+    [/\bللنبى\b/g, 'للنبي'],
+    [/\bالذى\b/g, 'الذي'],
+    [/\bوالذى\b/g, 'والذي'],
+    [/\bبالذى\b/g, 'بالذي'],
+    [/\bاللذى\b/g, 'اللذي'],
+    [/\bالتى\b/g, 'التي'],
+    [/\bوالتى\b/g, 'والتي'],
+    [/\bبالتى\b/g, 'بالتي'],
+];
+
+function tidy(text: string): string {
+    let out = text
+        .replace(/<\s*\/?\s*br\s*\/?\s*>/gi, ' ')
+        .replace(/<[^>]*>/g, '')
+        .replace(SPACE_BEFORE_PUNCT, '$1')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    for (const [pattern, fixed] of YAA_FIXES) out = out.replace(pattern, fixed);
+    return out;
 }
 
 async function inflate(b64: string): Promise<string> {
@@ -34,8 +64,25 @@ export function loadTafsir(): Promise<string[]> {
 
 let hadithPromise: Promise<HadithBook[]> | null = null;
 
+/* The corpus lives in its own script (static/hadith-data.ts) so the app can paint
+   before it is parsed. Load it the first time something asks for hadith. */
+function hadithBlob(): Promise<string> {
+    const scope = window as unknown as { __HADITH_GZ__?: string };
+    if (scope.__HADITH_GZ__) return Promise.resolve(scope.__HADITH_GZ__);
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = './hadith.js';
+        script.onload = () => {
+            if (scope.__HADITH_GZ__) resolve(scope.__HADITH_GZ__);
+            else reject(new Error('hadith corpus did not load'));
+        };
+        script.onerror = () => reject(new Error('hadith corpus did not load'));
+        document.head.appendChild(script);
+    });
+}
+
 export function loadHadith(): Promise<HadithBook[]> {
-    hadithPromise ??= inflate(HADITH_GZ).then((text) => {
+    hadithPromise ??= hadithBlob().then((blob) => inflate(blob)).then((text) => {
         const raw = JSON.parse(text) as [string, string, [number, string, string?, string?][]][];
         return raw.map(([id, name, items]) => ({
             id,
@@ -43,10 +90,10 @@ export function loadHadith(): Promise<HadithBook[]> {
             items: items.map(([n, body, grade, chapter]) => {
                 // The source keeps its own line breaks as <br> tags; shown raw they
                 // print as literal markup, so they become spaces here.
-                const clean = body.replace(/<\s*\/?\s*br\s*\/?\s*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s{2,}/g, ' ').trim();
+                const clean = tidy(body);
                 const item: HadithItem = { n, text: clean };
                 if (grade) item.grade = grade;
-                if (chapter) item.chapter = chapter;
+                if (chapter) item.chapter = tidy(chapter);
                 return item;
             }),
         }));

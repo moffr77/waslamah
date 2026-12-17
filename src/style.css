@@ -1991,6 +1991,7 @@ body {
 
 .src-text {
     margin: 0;
+    font-family: 'Amiri Quran', var(--app-font);
     font-size: 15px;
     line-height: 2;
     color: var(--ink);
@@ -4209,6 +4210,22 @@ html.is-reading .reader-bar {
 /* copy / save row under a hadith card */
 .src-actions {
     display: flex;
-    gap: 8px;
-    margin-top: 2px;
+    align-items: center;
+    gap: 18px;
+    margin-top: 6px;
+}
+
+/* placeholders while the hadith corpus is still loading */
+.hadith-skeleton { display: grid; gap: 10px; }
+.skeleton-line {
+    height: 14px;
+    border-radius: 7px;
+    background: linear-gradient(90deg, var(--sheet-2), var(--frame-line), var(--sheet-2));
+    background-size: 200% 100%;
+    animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+.skeleton-line.short { width: 62%; }
+@keyframes skeleton-sweep {
+    0% { background-position: 0% 0; }
+    100% { background-position: -200% 0; }
 }
