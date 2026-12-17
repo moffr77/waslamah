@@ -132,7 +132,7 @@ export function AskPanel({ fav }: { fav: FavoritesApi }) {
                     left -= ref.length + hit.text.length + 16;
                 }
                 if (context.length === 0) {
-                    setError('مفيش نصوص قريبة من سؤالك في المصادر المرفقة، فمش هبعت سؤال من غير مصدر.');
+                    setError('لا توجد نصوص قريبة من سؤالك في المصادر المرفقة، ولن يُرسَل سؤال بغير مصدر.');
                 } else {
                     setStage('بدور على إجابة…');
                     try {
@@ -141,12 +141,12 @@ export function AskPanel({ fav }: { fav: FavoritesApi }) {
                         setAnswerModel(reply.model);
                         setAnswerSources(context);
                     } catch (failure) {
-                        setError(failure instanceof Error ? failure.message : 'الإجابة الأونلاين مش متاحة دلوقتي.');
+                        setError(failure instanceof Error ? failure.message : 'الإجابة عبر الإنترنت غير متاحة الآن.');
                     }
                 }
             }
         } catch (problem) {
-            setError(problem instanceof Error ? problem.message : 'حصلت مشكلة.');
+            setError(problem instanceof Error ? problem.message : 'حدثت مشكلة.');
         } finally {
             setStage('');
             setBusy(false);
@@ -166,7 +166,7 @@ export function AskPanel({ fav }: { fav: FavoritesApi }) {
                 <TextField label="اكتب سؤالك" value={question} onChange={setQuestion} />
                 <div className="ask-actions">
                     <button type="button" className="btn" disabled={busy} onClick={() => void run(question)}>
-                        {busy ? 'بيدوّر…' : 'اسأل'}
+                        {busy ? 'جارٍ البحث…' : 'اسأل'}
                     </button>
                 </div>
 

@@ -62,7 +62,7 @@ export function PrayerLog({ city }: { city: City }) {
     }, [store, city.tz, now]);
 
     const total = week.reduce((sum, entry) => sum + entry.count, 0);
-    const todayLabel = offset === 0 ? 'النهاردة' : new Intl.DateTimeFormat('ar-EG', { timeZone: city.tz, weekday: 'long', day: 'numeric', month: 'long' }).format(at);
+    const todayLabel = offset === 0 ? 'اليوم' : new Intl.DateTimeFormat('ar-EG', { timeZone: city.tz, weekday: 'long', day: 'numeric', month: 'long' }).format(at);
 
     return (
         <div className="screen log-screen">
@@ -77,7 +77,7 @@ export function PrayerLog({ city }: { city: City }) {
 
             <section className="sheet">
                 <div className="log-daybar">
-                    <button type="button" className="log-nav" aria-label="اليوم اللي قبله" onClick={() => setOffset(offset - 1)}>
+                    <button type="button" className="log-nav" aria-label="اليوم السابق" onClick={() => setOffset(offset - 1)}>
                         <Chevron dir="end" size={15} />
                         يوم قبله
                     </button>
@@ -85,7 +85,7 @@ export function PrayerLog({ city }: { city: City }) {
                     <button
                         type="button"
                         className="log-nav"
-                        aria-label="اليوم اللي بعده"
+                        aria-label="اليوم التالي"
                         disabled={offset >= 0}
                         onClick={() => setOffset(Math.min(0, offset + 1))}
                     >

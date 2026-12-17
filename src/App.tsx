@@ -172,7 +172,7 @@ function HijriPill({
                 type="button"
                 className="hijri-arrow"
                 onClick={() => onShift(offset + 1)}
-                aria-label="اليوم اللي بعده"
+                aria-label="اليوم التالي"
                 disabled={offset >= 7}
             >
                 <Chevron dir="start" size={16} />
@@ -185,7 +185,7 @@ function HijriPill({
                 type="button"
                 className="hijri-arrow"
                 onClick={() => onShift(offset - 1)}
-                aria-label="اليوم اللي قبله"
+                aria-label="اليوم السابق"
                 disabled={offset <= -7}
             >
                 <Chevron dir="end" size={16} />
@@ -276,7 +276,7 @@ function PrayerTimesPanel({
                             اسمح بالموقع
                         </button>
                         <button type="button" className="btn is-ghost" onClick={loc.onDismiss}>
-                            مش دلوقتي
+                            ليس الآن
                         </button>
                     </div>
                 </section>
@@ -310,7 +310,7 @@ function PrayerTimesPanel({
                 <HijriPill
                     hijri={{
                         label: hijriLabel(hijriOf(viewDate, city.tz)),
-                        sub: offset === 0 ? 'النهاردة' : dayLabel(viewDate, city.tz),
+                        sub: offset === 0 ? 'اليوم' : dayLabel(viewDate, city.tz),
                     }}
                     offset={offset}
                     onShift={setOffset}
@@ -352,7 +352,7 @@ function PrayerTimesPanel({
                 </ul>
 
                 <p className="sheet-caption">
-                    {offset === 0 ? 'دوس على الجرس تشغّل تنبيه الصلاة' : `مواقيت ${dayLabel(viewDate, city.tz)}`}
+                    {offset === 0 ? 'اضغط على الجرس لتشغيل تنبيه الصلاة' : `مواقيت ${dayLabel(viewDate, city.tz)}`}
                 </p>
                 <NavLink to="/log" className="log-link">
                     سجل صلاتك · تابع الخمس صلوات
@@ -408,7 +408,7 @@ function HomePanel({
                             اسمح بالموقع
                         </button>
                         <button type="button" className="btn is-ghost" onClick={loc.onDismiss}>
-                            مش دلوقتي
+                            ليس الآن
                         </button>
                     </div>
                 </section>
@@ -538,11 +538,11 @@ function QiblaPanel({ city }: { city: City }) {
 
                 <p className={`qibla-state${aligned ? ' is-aligned' : near ? ' is-near' : ''}`}>
                     {state !== 'on'
-                        ? 'شغّل البوصلة عشان السهم يتحرك مع الموبايل'
+                        ? 'شغّل البوصلة ليتحرك السهم مع هاتفك'
                         : aligned
                           ? 'أنت في اتجاه القبلة ✓'
                           : offBy === null
-                            ? 'بندوّر على قراءة البوصلة…'
+                            ? 'جارٍ قراءة البوصلة…'
                             : near
                               ? `قريب جدًا · ${arDigits(Math.round(offBy))}° ${(delta ?? 0) > 0 ? 'يمين' : 'شمال'}`
                               : `لف الموبايل ${arDigits(Math.round(offBy))}° ${(delta ?? 0) > 0 ? 'يمين' : 'شمال'}`}
@@ -601,8 +601,8 @@ function QiblaPanel({ city }: { city: City }) {
                     </svg>
                     <p className="dial-hint">
                         {state === 'on' && heading !== null
-                            ? 'السهم الدهبي بيوضّح اتجاه الموبايل. لفّ ببطء لحد ما السهم يلمس علامة القبلة.'
-                            : 'علامة القبلة ثابتة على اتجاهها. شغّل البوصلة عشان السهم الدهبي يتحرك مع موبايلك.'}
+                            ? 'السهم الذهبي يشير إلى اتجاه هاتفك. أدر الهاتف ببطء حتى يلامس السهم علامة القبلة.'
+                            : 'علامة القبلة ثابتة على اتجاهها. شغّل البوصلة ليتحرك السهم الذهبي مع هاتفك.'}
                     </p>
                 </div>
 
@@ -622,7 +622,7 @@ function QiblaPanel({ city }: { city: City }) {
                     }}
                 >
                     {state === 'blocked'
-                        ? 'البوصلة مش متاحة، استخدم الزاوية'
+                        ? 'البوصلة غير متاحة، استخدم الزاوية'
                         : state === 'on'
                           ? 'معايرة البوصلة'
                           : 'شغّل بوصلة الموبايل'}
@@ -744,7 +744,7 @@ function AdhkarPanel({ city }: { city: City }) {
                     <span className="feature-body">
                         <span className="feature-title">أذكار الصباح</span>
                         <span className="feature-sub">
-                            قراءة النهاردة <bdi>{arDigits(featured.done)}</bdi> من <bdi>{arDigits(featured.total)}</bdi>
+                            قراءة اليوم <bdi>{arDigits(featured.done)}</bdi> من <bdi>{arDigits(featured.total)}</bdi>
                         </span>
                         <span className="progress-bar" aria-hidden="true">
                             <span
@@ -771,7 +771,7 @@ function AdhkarPanel({ city }: { city: City }) {
                                             {set.items[0] ? `${set.items[0].text.slice(0, 78)}…` : ''}
                                         </span>
                                         <span className="cat-sub">
-                                            قراءة النهاردة <bdi>{arDigits(done)}</bdi> من <bdi>{arDigits(total)}</bdi>
+                                            قراءة اليوم <bdi>{arDigits(done)}</bdi> من <bdi>{arDigits(total)}</bdi>
                                         </span>
                                         <span className="progress-bar" aria-hidden="true">
                                             <span
@@ -891,7 +891,7 @@ function TasbeehPanel() {
                 </div>
 
                 <p className="note">
-                    إجمالي النهاردة <bdi>{arDigits(total)}</bdi> تسبيحة. العدد محفوظ على الجهاز.
+                    إجمالي اليوم <bdi>{arDigits(total)}</bdi> تسبيحة. العدد محفوظ على الجهاز.
                 </p>
             </section>
         </div>
@@ -968,7 +968,7 @@ function CalendarPanel({ city, method, asrHanafi, rounding }: { city: City; meth
             <ScreenHead title="التقويم" subtitle="التقويم الهجري والميلادي" />
             <section className="sheet">
                 <div className="month-bar">
-                    <button type="button" className="hijri-arrow" onClick={() => setOffset(offset - 7)} aria-label="الأسبوع اللي قبله">
+                    <button type="button" className="hijri-arrow" onClick={() => setOffset(offset - 7)} aria-label="الأسبوع السابق">
                         <Chevron dir="end" size={16} />
                     </button>
                     <span className="month-label">
@@ -979,7 +979,7 @@ function CalendarPanel({ city, method, asrHanafi, rounding }: { city: City; meth
                             <bdi>{arDigits(hijri.d)}</bdi> {HIJRI_MONTH_NAMES[hijri.m - 1]} <bdi>{arDigits(hijri.y)}</bdi>هـ
                         </span>
                     </span>
-                    <button type="button" className="hijri-arrow" onClick={() => setOffset(offset + 7)} aria-label="الأسبوع اللي بعده">
+                    <button type="button" className="hijri-arrow" onClick={() => setOffset(offset + 7)} aria-label="الأسبوع التالي">
                         <Chevron dir="start" size={16} />
                     </button>
                 </div>
@@ -1053,7 +1053,7 @@ function CalendarPanel({ city, method, asrHanafi, rounding }: { city: City; meth
                     </div>
                 </div>
                 <p className="note">
-                    الهجري من تقويم أم القرى على الجهاز، والمناسبات بتتحدد بالرؤية فممكن تفرق يوم. النهاردة{' '}
+                    الهجري من تقويم أم القرى على الجهاز، والمناسبات تُحدَّد بالرؤية فقد تفرق يومًا. اليوم{' '}
                     <bdi>{hijriLabel(todayHijri)}</bdi>.
                 </p>
             </section>
@@ -1193,7 +1193,7 @@ function AdhanHealthChip() {
     if (!state) return null;
     return (
         <NavLink to="/settings" className={`health-chip${state.ok ? '' : ' is-warn'}`}>
-            {state.ok ? `الأذان متظبط · ${arDigits(state.count)} منبه` : 'الأذان محتاج إذن · دوس هنا'}
+            {state.ok ? `الأذان متظبط · ${arDigits(state.count)} منبه` : 'الأذان يحتاج إذنًا · اضغط هنا'}
         </NavLink>
     );
 }
@@ -1367,7 +1367,7 @@ export default function App() {
                         </button>
                     </div>
                     <ul className="help-list">
-                        <li>الرئيسية: مواقيت النهاردة، ودوس على جرس أي صلاة تشغّل تنبيهها.</li>
+                        <li>الرئيسية: مواقيت اليوم، واضغط على جرس أي صلاة لتشغيل تنبيهها.</li>
                         <li>السهمين جنب التاريخ بيغيّروا يوم المواقيت.</li>
                         <li>القبلة: الزاوية من الشمال، وزرار البوصلة بيخلي السهم يتحرك مع الموبايل.</li>
                         <li>الأذكار من الرئيسية، والتسبيح والتقويم والصيام من المزيد.</li>

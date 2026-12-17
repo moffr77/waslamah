@@ -236,14 +236,14 @@ export function SettingsPanel({
             audio.addEventListener('ended', () => setPlaying(false));
             audio.addEventListener('error', () => {
                 setPlaying(false);
-                setSoundError('مش قادر يشغّل ملف الأذان على الجهاز ده.');
+                setSoundError('تعذّر تشغيل ملف الأذان على هذا الجهاز.');
             });
             void audio.play().catch(() => {
                 setPlaying(false);
                 setSoundError('المتصفح رفض تشغيل الصوت.');
             });
         } catch {
-            setSoundError('مش قادر يشغّل عيّنة الأذان.');
+            setSoundError('تعذّر تشغيل عيّنة الأذان.');
         }
         onPreviewAdhan();
     };
@@ -322,7 +322,7 @@ export function SettingsPanel({
                 </div>
                 <p className="set-note">{loc.note}</p>
                 <button type="button" className="btn is-ghost" onClick={loc.onAsk} disabled={loc.status === 'asking'}>
-                    {loc.status === 'asking' ? 'بنجيب موقعك…' : 'حدّث موقعي دلوقتي'}
+                    {loc.status === 'asking' ? 'بنجيب موقعك…' : 'حدّث موقعي الآن'}
                 </button>
                 <button type="button" className="set-row" onClick={() => setSheet('city')}>
                     <span className="set-row-label">غيّر المدينة</span>
@@ -368,7 +368,7 @@ export function SettingsPanel({
                 </p>
             </Card>
 
-            <Card icon="bell" title="الإشعارات" sub="الصلاة اللي تفتكرها، وصوت الأذان">
+            <Card icon="bell" title="الإشعارات" sub="الصلاة التي تتذكّرها، وصوت الأذان">
                 <div className="set-toggles">
                     {REMINDABLE.map((key) => {
                         const on = Boolean(reminders[key]);
@@ -471,7 +471,7 @@ export function SettingsPanel({
                             </button>
                         ))}
                         <p className="set-note">
-                            الأرقام دي من الطبقة الأصلية. لو حاجة عليها ⚠️ دوس عليها وهتفتح شاشة الإعداد اللي تظبطها، وبعدها
+                            الأرقام دي من الطبقة الأصلية. إذا ظهرت علامة ⚠️ فاضغط عليها لتُفتح شاشة الإعداد التي تضبطها، وبعدها
                             ارجع للتطبيق والحالة هتتحدّث لوحدها.
                         </p>
                         <div className="health-actions">
@@ -534,7 +534,7 @@ export function SettingsPanel({
 
             <Card icon="ai" title="الإجابة أونلاين" sub="شغالة لوحدها، من غير أي مفاتيح">
                 <p className="set-note">
-                    «اسأل واسلاماه» بيدوّر الأول على الموبايل في التفسير والأحاديث، وبعدين يبعت سؤالك والنصوص المختارة
+                    «اسأل واسلاماه» يبحث أولًا على الجهاز في التفسير والأحاديث، وبعدين يبعت سؤالك والنصوص المختارة
                     لخدمة الإجابة اللي شغالة مع التطبيق ويرجّع لك إجابة بالعامية مع المصادر. مش محتاج مفتاح ولا تسجيل.
                 </p>
             </Card>
@@ -582,7 +582,7 @@ export function SettingsPanel({
 
                         {sheet === 'city' ? (
                             <>
-                                <TextField label="دوّر على مدينة" value={cityQuery} onChange={setCityQuery} />
+                                <TextField label="ابحث عن مدينة" value={cityQuery} onChange={setCityQuery} />
                                 <div className="opt-list">
                                     {cityList.map((entry) => (
                                         <button

@@ -40,7 +40,7 @@ export const DEFAULT_REMINDERS: Reminder[] = [
     {
         id: 'quran-wird',
         title: 'ورد القرآن اليومي',
-        body: 'صفحات النهاردة مستنياك في الختمة',
+        body: 'صفحات اليوم في انتظارك في الختمة',
         route: '#/khatma',
         hour: 20,
         minute: 0,

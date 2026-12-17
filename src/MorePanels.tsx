@@ -191,7 +191,7 @@ export function KhatmaScreen() {
                         </div>
                         <div>
                             <span className="kf-num">{digits(dayCount)}</span>
-                            <span className="kf-lab">ورد النهاردة</span>
+                            <span className="kf-lab">ورد اليوم</span>
                         </div>
                     </div>
                 </article>
@@ -218,7 +218,7 @@ export function KhatmaScreen() {
                 </article>
 
                 <article className="frame src-card">
-                    <p className="src-note">الصفحات · دوس على الصفحة اللي خلصتها</p>
+                    <p className="src-note">الصفحات · اضغط على الصفحة التي أتممتها</p>
                     <div className="khatma-grid">
                         {Array.from({ length: total }, (_, index) => {
                             const n = index + 1;
@@ -361,7 +361,7 @@ export function QuizScreen() {
                                             setPick(null);
                                         }}
                                     >
-                                        {step + 1 >= round.length ? 'شوف النتيجة' : 'السؤال اللي بعده'}
+                                        {step + 1 >= round.length ? 'شوف النتيجة' : 'السؤال التالي'}
                                     </button>
                                 </>
                             ) : null}
@@ -374,10 +374,10 @@ export function QuizScreen() {
                         <p className="quiz-q">نتيجتك {digits(score)} من {digits(round.length)}</p>
                         <p className="src-text is-open">
                             {score === round.length
-                                ? 'ما شاء الله، كامل. جرّب مرة تانية وهتلاقي أسئلة تانية.'
+                                ? 'ما شاء الله، كامل. أعد المحاولة وستجد أسئلة أخرى.'
                                 : score >= round.length / 2
-                                  ? 'كويس. كمّل واقرأ المصدر اللي تحت كل سؤال.'
-                                  : 'مش مشكلة، الأسئلة بتتغير كل مرة، وكل إجابة معاها مصدرها.'}
+                                  ? 'أحسنت. تابع واقرأ المصدر المذكور تحت كل سؤال.'
+                                  : 'لا مشكلة؛ تتغيّر الأسئلة في كل مرة، ومع كل إجابة مصدرها.'}
                         </p>
                         <button type="button" className="btn" onClick={start}>
                             العب تاني
@@ -461,7 +461,7 @@ export function SearchScreen() {
         <div className="screen">
             <header className="screen-head">
                 <h2 className="screen-title">بحث</h2>
-                <p className="screen-sub">دوّر في القرآن والحديث من غير إنترنت</p>
+                <p className="screen-sub">ابحث في القرآن والحديث من غير إنترنت</p>
             </header>
             <section className="sheet">
                 <div className="search-box">
@@ -484,7 +484,7 @@ export function SearchScreen() {
                 </div>
 
                 {needle.length < 2 ? (
-                    <p className="note">اكتب حرفين على الأقل، والبحث بيدوّر في {digits(quranIndex.length)} آية و{books ? digits(books.reduce((sum, book) => sum + book.items.length, 0)) : 'كل'} الأحاديث.</p>
+                    <p className="note">اكتب حرفين على الأقل، والبحث يشمل {digits(quranIndex.length)} آية و{books ? digits(books.reduce((sum, book) => sum + book.items.length, 0)) : 'كل'} الأحاديث.</p>
                 ) : null}
 
                 {tab === 'quran' && needle.length >= 2 ? (
@@ -519,7 +519,7 @@ export function SearchScreen() {
 
                 {tab === 'hadith' ? (
                     loadError ? (
-                        <p className="note">مقدرناش نفتح كتب الحديث على الجهاز ده.</p>
+                        <p className="note">تعذّر فتح كتب الحديث على الجهاز ده.</p>
                     ) : !books ? (
                         <p className="note is-live">بيفتح كتب الحديث…</p>
                     ) : hadithHits.length === 0 ? (

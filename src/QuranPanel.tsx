@@ -143,7 +143,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
         if (saved.includes(surah)) {
             const ok = await deleteSurah(surah);
             if (ok) setSaved((list) => list.filter((n) => n !== surah));
-            else setAudioNote('مقدرناش نمسح التحميل. جرب تاني.');
+            else setAudioNote('تعذّر حذف التحميل. أعد المحاولة.');
         } else {
             const ok = await downloadSurah(surah, (percent) => setDl((map) => ({ ...map, [surah]: percent || 1 })));
             if (ok) setSaved((list) => (list.includes(surah) ? list : [...list, surah]));
@@ -268,7 +268,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                         {player.surah === here && player.error
                             ? player.error
                             : playingHere
-                              ? 'بيتلا دلوقتي · العفاسي'
+                              ? 'يُتلى الآن · العفاسي'
                               : isBundled(here)
                                 ? 'العفاسي · الصوت جوه التطبيق'
                                 : saved.includes(here)
@@ -341,7 +341,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                                     <span className="more-text">
                                         <span className="more-title">{saved.includes(here) ? 'امسح التحميل' : 'حمّل الصوت'}</span>
                                         <span className="more-sub">
-                                            {dl[here] ? `بيحمّل ${arabicDigits(dl[here])}%` : saved.includes(here) ? 'يمسح الملف من الموبايل' : 'ينزل السورة وتشتغل أوفلاين بعد كدا'}
+                                            {dl[here] ? `جارٍ التحميل ${arabicDigits(dl[here])}%` : saved.includes(here) ? 'يمسح الملف من الموبايل' : 'تُنزّل السورة وتعمل دون إنترنت بعد ذلك'}
                                         </span>
                                     </span>
                                 </button>
@@ -390,7 +390,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                                 <CloseIcon size={18} />
                             </button>
                         </div>
-                        <TextField label="دوّر على سورة" value={query} onChange={setQuery} />
+                        <TextField label="ابحث عن سورة" value={query} onChange={setQuery} />
                         {audioNote ? <p role="status" className="note">{audioNote}</p> : null}
                         <div className="surah-list">
                             {filtered.map((entry) => {
@@ -412,7 +412,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                                             className={`surah-audio${isSaved ? ' is-saved' : ''}`}
                                             onClick={() => void changeDownload(entry.n)}
                                         >
-                                            {isSaved ? '✓ محفوظة · امسح' : pct ? `بيحمّل ${arabicDigits(pct)}%` : 'حمّل'}
+                                            {isSaved ? '✓ محفوظة · امسح' : pct ? `جارٍ التحميل ${arabicDigits(pct)}%` : 'حمّل'}
                                         </button>
                                     </div>
                                 );
@@ -466,7 +466,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                             </button>
                         </div>
                         {marks.length === 0 ? (
-                            <p className="note">مفيش علامات لسه. اضغط النجمة في شريط القراءة عشان تحفظ صفحتك.</p>
+                            <p className="note">لا توجد علامات بعد. اضغط النجمة في شريط القراءة لحفظ صفحتك.</p>
                         ) : (
                             <div className="marks-list">
                                 {[...marks].reverse().map((entry) => (
@@ -538,10 +538,10 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                                             await navigator.share({ title: `سورة ${surah.name}`, text });
                                         } else {
                                             await navigator.clipboard.writeText(text);
-                                            setAudioNote('اتنسخت الآية، الصقها في أي مكان.');
+                                            setAudioNote('تم نسخ الآية، الصقها في أي مكان.');
                                         }
                                     } catch {
-                                        setAudioNote('مقدرناش نشارك الآية دلوقتي.');
+                                        setAudioNote('تعذّرت مشاركة الآية الآن.');
                                     }
                                 }}
                             >

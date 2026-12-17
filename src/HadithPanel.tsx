@@ -77,7 +77,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
 
     const copyHadith = async (text: string, ref: string) => {
         const ok = await copyText(`${text}\n\n${ref}`);
-        setNote(ok ? 'اتنسخ الحديث.' : 'مقدرناش ننسخ الحديث دلوقتي.');
+        setNote(ok ? 'تم نسخ الحديث.' : 'تعذّر نسخ الحديث الآن.');
     };
 
     const rows = useMemo(() => {
@@ -104,7 +104,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
             <header className="screen-head">
                 <h2 className="screen-title">الحديث</h2>
                 <p className="screen-sub">
-                    {books ? `${arDigits(books.map((book) => book.items.filter((item) => item.text.trim()).length).reduce((a, b) => a + b, 0))} حديث` : 'بيحمّل…'} — البخاري ومسلم ورياض الصالحين والأربعون النووية بالنص الكامل
+                    {books ? `${arDigits(books.map((book) => book.items.filter((item) => item.text.trim()).length).reduce((a, b) => a + b, 0))} حديث` : 'جارٍ التحميل…'} — البخاري ومسلم ورياض الصالحين والأربعون النووية بالنص الكامل
                 </p>
             </header>
 
@@ -154,7 +154,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                 </div>
                 <p className="note">
                     {terms.length > 0 && norm.size === 0
-                        ? 'بيدوّر…'
+                        ? 'جارٍ البحث…'
                         : <><bdi>{arDigits(rows.length)}</bdi> نتيجة</>}
                 </p>
 

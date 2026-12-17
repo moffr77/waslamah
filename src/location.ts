@@ -104,7 +104,7 @@ export function useDeviceLocation(): LocationApi {
     // A live watch, so the times and the qibla follow the phone as it moves.
     const ask = useCallback(() => {
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
-            setState((prev) => ({ ...prev, status: 'unsupported', message: 'الجهاز مش بيسمح بتحديد الموقع.' }));
+            setState((prev) => ({ ...prev, status: 'unsupported', message: 'الجهاز لا يسمح بتحديد الموقع.' }));
             return;
         }
         setState((prev) => (prev.fix ? prev : { ...prev, status: 'asking', message: '' }));
@@ -127,7 +127,7 @@ export function useDeviceLocation(): LocationApi {
                     fix: prev.fix,
                     message: denied
                         ? 'الموقع مقفول للتطبيق. تفتحه من إعدادات الموبايل، أو تسيبها على المدينة.'
-                        : 'معرفناش نجيب موقعك دلوقتي. جرّب تاني أو اختار مدينتك.',
+                        : 'تعذّر تحديد موقعك الآن. أعد المحاولة أو اختر مدينتك.',
                 }));
             },
             { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },

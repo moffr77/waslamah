@@ -29,11 +29,11 @@ type ModelInfo = { name?: string; supportedGenerationMethods?: string[] };
 async function pickModel(key: string): Promise<string> {
     if (chosenModel) return chosenModel;
     const response = await fetch(`${BASE}/models`, { headers: { 'x-goog-api-key': key } });
-    if (response.status === 400 || response.status === 403) throw new Error('المفتاح مش مقبول. اتأكد إنه مفتاح Gemini صح.');
+    if (response.status === 400 || response.status === 403) throw new Error('المفتاح غير مقبول. تأكّد من أنه مفتاح Gemini صحيح.');
     if (!response.ok) throw new Error(`جوجل رد بخطأ ${response.status}.`);
     const json = await readJson<{ models?: ModelInfo[] }>(response);
     const usable = (json.models ?? []).filter((model) => (model.supportedGenerationMethods ?? []).includes('generateContent'));
-    if (usable.length === 0) throw new Error('المفتاح مش شايف أي موديل متاح.');
+    if (usable.length === 0) throw new Error('لا يُظهر هذا المفتاح أي نموذج متاح.');
     const flash =
         usable.find((model) => /flash/i.test(model.name ?? '') && !/lite|thinking|exp/i.test(model.name ?? '')) ??
         usable.find((model) => /flash/i.test(model.name ?? '')) ??
@@ -70,7 +70,7 @@ export async function askGemini(key: string, question: string, sources: GeminiSo
         body: JSON.stringify(body),
     });
     if (response.status === 400 || response.status === 403) throw new Error('جوجل رفض المفتاح. اتأكد إن المفتاح شغال ومسموح له.');
-    if (response.status === 429) throw new Error('الحد المسموح للمفتاح خلص دلوقتي. جرّب بعد شوية أو استخدم البحث من المصادر.');
+    if (response.status === 429) throw new Error('انتهى الحد المسموح للمفتاح الآن. أعد المحاولة بعد قليل أو استخدم البحث من المصادر.');
     if (!response.ok) throw new Error(`جوجل رد بخطأ ${response.status}.`);
     const json = await readJson<{
         candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
@@ -97,8 +97,8 @@ export async function askWorker(url: string, question: string, sources: GeminiSo
         headers: ASK_HEADERS,
         body: JSON.stringify({ question: question.slice(0, 4000), context }),
     });
-    if (response.status === 429) throw new Error('الطلبات كتير دلوقتي. جرّب بعد شوية، والمصادر تحت شغالة.');
-    if (!response.ok) throw new Error(`السيرفر رد بخطأ ${response.status}. المصادر المرفقة لسه متاحة.`);
+    if (response.status === 429) throw new Error('الطلبات كثيرة الآن. أعد المحاولة بعد قليل، والمصادر أدناه تعمل.');
+    if (!response.ok) throw new Error(`أعاد الخادم خطأ ${response.status}. المصادر المرفقة متاحة.`);
     const json = await readJson<{ ok?: boolean; answer?: string; provider?: string; model?: string }>(response);
     const answer = typeof json.answer === 'string' ? json.answer.trim() : '';
     if (!json.ok || !answer) throw new Error('السيرفر مارجّعش إجابة.');

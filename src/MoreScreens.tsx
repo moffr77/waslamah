@@ -285,12 +285,12 @@ async function shareApp() {
     try {
         if (navigator.share) {
             await navigator.share({ title: 'واسلاماه', text });
-            return 'اتفتح قائمة المشاركة.';
+            return 'فُتحت قائمة المشاركة.';
         }
         await navigator.clipboard.writeText(text);
-        return 'اتنسخ كلام التطبيق، الصقه في أي مكان.';
+        return 'تم نسخ نص التطبيق، الصقه في أي مكان.';
     } catch {
-        return 'مش قادر يشارك من المتصفح ده.';
+        return 'تعذّرت المشاركة من هذا المتصفح.';
     }
 }
 
@@ -332,7 +332,7 @@ const MORE: { to: string; name: string; title: string; sub: string }[] = [
     { to: '/sahaba', name: 'names', title: 'قصص الصحابة', sub: 'سير أبو بكر وعمر وبلال وغيرهم' },
     { to: '/khatma', name: 'quran', title: 'ختمة القرآن', sub: 'وردك اليومي ونسبة الختمة' },
     { to: '/quiz', name: 'ask', title: 'مسابقات', sub: 'أسئلة إسلامية بإجاباتها ومصادرها' },
-    { to: '/search', name: 'names', title: 'بحث', sub: 'دوّر في القرآن والحديث' },
+    { to: '/search', name: 'names', title: 'بحث', sub: 'ابحث في القرآن والحديث' },
     { to: '/quotes', name: 'duas', title: 'اقتباسات', sub: 'آيات وأحاديث للمشاركة' },
     { to: '/reminder', name: 'ask', title: 'تذكير يومي', sub: 'آية أو حديث كل يوم' },
     { to: '/settings', name: 'settings', title: 'الإعدادات', sub: 'المظهر والموقع والحساب' },
@@ -378,9 +378,9 @@ export function FavoritesScreen({ fav }: { fav: FavoritesApi }) {
                 {fav.list.length === 0 ? (
                     <div className="empty-state">
                         <GoldIcon name="favorites" size={44} />
-                        <p className="empty-title">لسه مفيش حاجة محفوظة</p>
+                        <p className="empty-title">لا يوجد شيء محفوظ بعد</p>
                         <p className="empty-sub">
-                            من المصحف أو من نتايج البحث، دوس النجمة على أي آية أو حديث وهتلاقيه هنا.
+                            من المصحف أو من نتائج البحث، اضغط النجمة على أي آية أو حديث ليظهر هنا.
                         </p>
                         <NavLink to="/quran" className="btn">
                             افتح المصحف
@@ -448,7 +448,7 @@ export function ArticlesScreen({ fav }: { fav: FavoritesApi }) {
                         </button>
                     ))}
                 </div>
-                {busy ? <p className="note is-live">بيدوّر في المصادر…</p> : null}
+                {busy ? <p className="note is-live">جارٍ البحث في المصادر…</p> : null}
             </section>
 
             {open ? (
@@ -544,7 +544,7 @@ export function QuotesScreen({ fav }: { fav: FavoritesApi }) {
                         <span className="quote-ref">{hadith.ref}</span>
                     </article>
                 ) : (
-                    <p className="note is-live">بيحمّل الأحاديث…</p>
+                    <p className="note is-live">جارٍ تحميل الأحاديث…</p>
                 )}
 
                 <button type="button" className="btn is-ghost" onClick={() => setSeed(seed + 1)}>
@@ -566,7 +566,7 @@ export function ReminderScreen() {
             </header>
             <section className="sheet">
                 <article className="frame quote-card">
-                    <span className="quote-kicker">تذكير النهاردة</span>
+                    <span className="quote-kicker">تذكير اليوم</span>
                     <span className="quote-text">{daily.text}</span>
                     <span className="quote-ref">{daily.ref}</span>
                 </article>
@@ -781,7 +781,7 @@ export function StoriesScreen() {
                                 <CloseIcon size={18} />
                             </button>
                         </div>
-                        {failed ? <p className="note">مقدرناش نفتح التفسير على الجهاز ده.</p> : null}
+                        {failed ? <p className="note">تعذّر فتح التفسير على الجهاز ده.</p> : null}
                         {!tafsir && !failed ? <p className="note is-live">بيفتح التفسير…</p> : null}
                         {tafsir
                             ? refs.map((verse) => (

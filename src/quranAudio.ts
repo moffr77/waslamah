@@ -88,7 +88,7 @@ function element(): HTMLAudioElement {
         }
         emit({ playing: false, position: node.duration || 0 });
     });
-    node.addEventListener('error', () => emit({ error: 'مش قادر يشغّل التلاوة. اتأكد من النت أول مرة.', playing: false, loading: false }));
+    node.addEventListener('error', () => emit({ error: 'تعذّر تشغيل التلاوة. تأكّد من الاتصال أول مرة.', playing: false, loading: false }));
     audio = node;
     return node;
 }

@@ -109,7 +109,7 @@ export function DuasScreen() {
 
     const copy = async (text: string, ref: string) => {
         const ok = await copyText(`${text}\n\n${ref}`);
-        setNote(ok ? 'اتنسخ الدعاء، الصقه في أي مكان.' : 'مقدرناش ننسخ الدعاء دلوقتي.');
+        setNote(ok ? 'تم نسخ الدعاء، الصقه في أي مكان.' : 'تعذّر نسخ الدعاء الآن.');
     };
 
     const share = async (text: string, ref: string) => {
@@ -120,7 +120,7 @@ export function DuasScreen() {
             }
             await navigator.share({ title: ref, text: `${text}\n\n${ref}` });
         } catch {
-            setNote('مقدرناش نشارك الدعاء دلوقتي.');
+            setNote('تعذّرت مشاركة الدعاء الآن.');
         }
     };
 
