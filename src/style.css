@@ -4138,7 +4138,7 @@ html.is-reading .reader-bar {
 
 .dua-text {
     margin: 0;
-    font-family: var(--app-display);
+    font-family: 'Amiri Quran', var(--app-font);
     font-size: 16.5px;
     line-height: 2;
     color: var(--ink);

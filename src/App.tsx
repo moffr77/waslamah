@@ -715,10 +715,9 @@ function AdhkarPanel({ city }: { city: City }) {
                                         aria-label={`عدّاد الذكر، ${count} من ${item.repeat}`}
                                     >
                                         <span className="counter-value">
-                                            <bdi>{arDigits(count)}</bdi>
-                                            <span className="counter-of">/ {arDigits(item.repeat)}</span>
+                                            <bdi>{`${arDigits(count)} من ${arDigits(item.repeat)}`}</bdi>
                                         </span>
-                                        <span className="counter-hint">{complete ? 'تم' : 'دوس'}</span>
+                                        <span className="counter-hint">{complete ? 'تم' : 'سبّح'}</span>
                                     </button>
                                 </article>
                             );

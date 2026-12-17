@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink } from '@instinct/files';
 import { ayahText, surahName } from './corpus';
 import { arDigits } from './prayer';
@@ -50,9 +50,50 @@ function cutFrom(text: string, marker?: string): string {
     return `… ${text.slice(where[at])}`;
 }
 
+/* Reports whether the 3-line clamp actually hides part of this text, so the
+   "read fully" button only shows when there is something to open. */
+function DuaText({ text, open, id, onOverflow }: { text: string; open: boolean; id: number; onOverflow: (next: (prev: Set<number>) => Set<number>) => void }) {
+    const ref = useRef<HTMLParagraphElement | null>(null);
+    useEffect(() => {
+        if (open) return;
+        const el = ref.current;
+        if (!el) return;
+        const measure = () => {
+            // A -webkit-box clamp reports scrollHeight === clientHeight, so the
+            // only reliable test is to unclamp this node for one measurement and
+            // put it straight back.
+            const shown = el.getBoundingClientRect().height;
+            const before = el.getAttribute('style') ?? '';
+            el.style.display = 'block';
+            el.style.webkitLineClamp = 'unset';
+            el.style.overflow = 'visible';
+            const full = el.getBoundingClientRect().height;
+            el.setAttribute('style', before);
+            const cut = full > shown + 2;
+            onOverflow((prev) => {
+                const next = new Set(prev);
+                if (cut) next.add(id);
+                else next.delete(id);
+                return next;
+            });
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [id, open, text, onOverflow]);
+    return (
+        <p ref={ref} className={`dua-text${open ? ' is-open' : ''}`}>
+            {text}
+        </p>
+    );
+}
+
 export function DuasScreen() {
     const [open, setOpen] = useState<number | null>(null);
     const [note, setNote] = useState('');
+    // Only cards whose text is really clamped by the 3-line rule get the button.
+    const [overflow, setOverflow] = useState<Set<number>>(new Set());
     const rows = useMemo(
         () =>
             DUA_REFS.map((entry) => ({
@@ -64,6 +105,14 @@ export function DuasScreen() {
             })).filter((entry) => entry.text),
         [],
     );
+
+    const copy = async (text: string, ref: string) => {
+        try {
+            await copy(text, ref);
+        } catch {
+            setNote('مقدرناش نشارك الدعاء دلوقتي.');
+        }
+    };
 
     const share = async (text: string, ref: string) => {
         try {
@@ -100,17 +149,20 @@ export function DuasScreen() {
                         return (
                             <li key={id} className={`dua-card${isOpen ? ' is-open' : ''}`}>
                                 <p className="dua-theme">{entry.theme}</p>
-                                <p className={`dua-text${isOpen ? ' is-open' : ''}`}>{entry.text}</p>
+                                <DuaText text={entry.text} open={isOpen} onOverflow={setOverflow} id={id} />
                                 <div className="dua-foot">
                                     <span className="dua-ref">
                                         {entry.name} · آية <bdi>{arDigits(entry.ayah)}</bdi>
                                     </span>
                                     <span className="dua-actions">
-                                        {entry.text.split(/\s+/).length > 14 ? (
+                                        {overflow.has(id) ? (
                                             <button type="button" className="dua-btn" onClick={() => setOpen(isOpen ? null : id)}>
                                                 {isOpen ? 'اقصر' : 'اقرأ كامل'}
                                             </button>
                                         ) : null}
+                                        <button type="button" className="dua-btn" onClick={() => void copy(entry.text, `${entry.name} · آية ${arDigits(entry.ayah)}`)}>
+                                            نسخ
+                                        </button>
                                         <button type="button" className="dua-btn" onClick={() => void share(entry.text, `${entry.name} · آية ${arDigits(entry.ayah)}`)}>
                                             شارك
                                         </button>
