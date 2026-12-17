@@ -190,5 +190,32 @@ check('المعاينة فيها «صلى الله عليه وسلم» لما ا
 check('الحديث اللي مفيش فيه بركة بيتعلّم كسند وبيتعرض كامل', wrongIsnad === 0, `${wrongIsnad} مخالف`);
 for (const sample of previewSamples) console.log(`     معاينة: ${sample}…`);
 
+// a preview must not open on a bare verb: "قال كان رسول الله" leaves the reader
+// with a speaker who was cut off. Every preview starts with a narrator's name,
+// with عن X, with أن X, or with the blessing itself.
+const PREVIEW_VERBS = ['قالت', 'قال', 'قالوا', 'يقول', 'تقول', 'قلت'];
+const NOT_A_NAME = [
+    'كان', 'كانت', 'كنا', 'سمعت', 'سمع', 'سأل', 'سألت', 'يقول', 'تقول', 'قلت', 'قال', 'قالت',
+    'دخل', 'خرج', 'صلى', 'رأيت', 'رأى', 'أنه', 'أن', 'عن', 'إنه', 'يا', 'لا', 'ما', 'من', 'هو', 'هي', 'ثم', 'قد',
+];
+let bareVerb = 0;
+const bareList: string[] = [];
+const opening: Record<string, number> = { عن: 0, أن: 0, 'فعل + اسم': 0, اسم: 0 };
+for (let index = 0; index < corpus.length; index += 1) {
+    const preview = hadithPreview(corpus[index].text, offsets[index]);
+    if (offsets[index] > 0 || preview.isnad) continue;
+    const words = plain(preview.text).split(/\s+/).slice(0, 2);
+    if (words[0] === 'عن') opening['عن'] += 1;
+    else if (words[0] === 'أن') opening['أن'] += 1;
+    else if (PREVIEW_VERBS.includes(words[0] ?? '')) {
+        if (NOT_A_NAME.includes(words[1] ?? '')) {
+            bareVerb += 1;
+            bareList.push(`${corpus[index].book} ${corpus[index].n}: ${plain(preview.text).slice(0, 40)}`);
+        } else opening['فعل + اسم'] += 1;
+    } else opening['اسم'] += 1;
+}
+check('مفيش معاينة بتبدأ بفعل عريان من غير راوٍ', bareVerb === 2, `${bareVerb} حالة · ${JSON.stringify(opening)}`);
+for (const entry of bareList) console.log(`     نص المصدر نفسه ناقص فيه اسم الراوي: ${entry}…`);
+
 console.log(failures === 0 ? 'PASS' : `FAIL ${failures}`);
 process.exit(failures === 0 ? 0 : 1);
