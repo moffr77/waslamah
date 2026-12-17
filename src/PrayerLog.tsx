@@ -67,24 +67,30 @@ export function PrayerLog({ city }: { city: City }) {
     return (
         <div className="screen log-screen">
             <header className="screen-head">
+                <NavLink to="/prayers" className="back">
+                    <Chevron dir="start" size={16} />
+                    رجوع للمواقيت
+                </NavLink>
                 <h2 className="screen-title">سجل الصلاة</h2>
                 <p className="screen-sub">سجّل صلاتك لنفسك — محفوظ على جهازك ومحدش بيشوفه</p>
             </header>
 
             <section className="sheet">
                 <div className="log-daybar">
-                    <button type="button" className="round-btn" aria-label="اليوم اللي قبله" onClick={() => setOffset(offset - 1)}>
-                        <Chevron dir="end" size={16} />
+                    <button type="button" className="log-nav" aria-label="اليوم اللي قبله" onClick={() => setOffset(offset - 1)}>
+                        <Chevron dir="end" size={15} />
+                        يوم قبله
                     </button>
                     <span className="log-day">{todayLabel}</span>
                     <button
                         type="button"
-                        className="round-btn"
+                        className="log-nav"
                         aria-label="اليوم اللي بعده"
                         disabled={offset >= 0}
                         onClick={() => setOffset(Math.min(0, offset + 1))}
                     >
-                        <Chevron dir="start" size={16} />
+                        يوم بعده
+                        <Chevron dir="start" size={15} />
                     </button>
                 </div>
 
@@ -129,8 +135,11 @@ export function PrayerLog({ city }: { city: City }) {
                     <p className="block-label">آخر ٧ أيام · <bdi>{arDigits(total)}</bdi> من <bdi>{arDigits(35)}</bdi></p>
                     <div className="log-bars">
                         {week.map((entry) => (
-                            <span key={entry.key} className="log-bar" title={`${entry.label}: ${entry.count}`}>
-                                <span className="log-bar-fill" style={{ height: `${(entry.count / 5) * 100}%` }} />
+                            <span key={entry.key} className="log-col" title={`${entry.label}: ${entry.count} من ٥`}>
+                                <span className={`log-bar${entry.count === 0 ? ' is-empty' : ''}`}>
+                                    <span className="log-bar-fill" style={{ height: `${(entry.count / 5) * 100}%` }} />
+                                    <span className="log-bar-count">{entry.count > 0 ? arDigits(entry.count) : ''}</span>
+                                </span>
                                 <span className="log-bar-label">{entry.label}</span>
                             </span>
                         ))}

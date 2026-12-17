@@ -451,6 +451,7 @@ function HomePanel({
 
 function QiblaPanel({ city }: { city: City }) {
     const [heading, setHeading] = useState<number | null>(null);
+    const [accuracy, setAccuracy] = useState<number | null>(null);
     const [state, setState] = useState<'idle' | 'on' | 'blocked'>('idle');
     const bearing = qiblaBearing(city.lat, city.lng);
     const distance = distanceToKaaba(city.lat, city.lng);
@@ -458,8 +459,9 @@ function QiblaPanel({ city }: { city: City }) {
 
     useEffect(() => {
         if (!listening.current) return;
-        const onOrientation = (event: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
+        const onOrientation = (event: DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number }) => {
             const compass = typeof event.webkitCompassHeading === 'number' ? event.webkitCompassHeading : null;
+            if (typeof event.webkitCompassAccuracy === 'number') setAccuracy(event.webkitCompassAccuracy);
             const alpha = event.alpha;
             if (compass !== null) {
                 setHeading(compass);
@@ -495,6 +497,10 @@ function QiblaPanel({ city }: { city: City }) {
     };
 
     const needle = bearing - (heading ?? 0);
+    // The shortest way round the dial, so "aligned" works either side of north.
+    const offBy = heading === null ? null : Math.abs((((needle + 540) % 360) - 180));
+    const aligned = offBy !== null && offBy <= 5;
+    const weak = accuracy !== null && accuracy > 25;
 
     return (
         <div className="screen">
@@ -524,6 +530,22 @@ function QiblaPanel({ city }: { city: City }) {
                         <span className="fact-label">زاوية الجهاز</span>
                     </div>
                 </div>
+
+                <p className={`qibla-state${aligned ? ' is-aligned' : ''}`}>
+                    {state !== 'on'
+                        ? 'شغّل البوصلة عشان السهم يتحرك مع الموبايل'
+                        : aligned
+                          ? 'أنت في اتجاه القبلة ✓'
+                          : offBy === null
+                            ? 'بندوّر على قراءة البوصلة…'
+                            : `لف الموبايل ${arDigits(Math.round(offBy))}° ${(((needle + 540) % 360) - 180) > 0 ? 'يمين' : 'شمال'}`}
+                </p>
+                {state === 'on' && (weak || accuracy === null) ? (
+                    <p className="qibla-hint">
+                        {weak ? 'دقة البوصلة ضعيفة. ' : ''}
+                        حرّك الموبايل على شكل رقم ٨ كام مرة بعيد عن أي حديد أو مغناطيس، وبعدها استنى ثانية — كده البوصلة بتتعاير.
+                    </p>
+                ) : null}
 
                 <div className="dial-card">
                     <svg viewBox="0 0 240 240" className="dial" role="img" aria-label={`اتجاه القبلة ${Math.round(bearing)} درجة من الشمال`}>
