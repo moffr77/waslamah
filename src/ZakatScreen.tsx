@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Closing } from '@instinct/files';
 import { arDigits } from './prayer';
 import { useStored } from './storage';
@@ -44,15 +44,33 @@ export function ZakatScreen() {
         return { grams, price, nisab, wealth, due, ready: price > 0 };
     }, [saved, cash, goldValue, silverValue, trade, debts]);
 
-    const field = (label: string, value: string, set: (next: string) => void, hint?: string) => (
+    /* الصفر لوحده بيتكتب «صفر» بدل النقطة، والحقل الفاضي بيفضل فاضي
+       مع تلميح رمادي واضح بدل ما يبان كأن فيه عيب. */
+    const [focusKey, setFocusKey] = useState<string | null>(null);
+    const isZero = (text: string): boolean => /^[٠0]+$/.test(text.trim());
+    const shown = (key: string, value: string): string => {
+        if (focusKey === key) return value;
+        return isZero(value) ? 'صفر' : value;
+    };
+
+    const field = (
+        key: string,
+        label: string,
+        value: string,
+        set: (next: string) => void,
+        placeholder: string,
+        hint?: string,
+    ) => (
         <label className="zakat-field">
             <span className="zakat-label">{label}</span>
             <input
                 className="zakat-input"
                 dir="rtl"
                 inputMode="decimal"
-                value={value}
-                placeholder="٠"
+                value={shown(key, value)}
+                placeholder={placeholder}
+                onFocus={() => setFocusKey(key)}
+                onBlur={() => setFocusKey(null)}
                 onChange={(event) => set(toArabic(event.target.value))}
             />
             {hint ? <span className="src-note">{hint}</span> : null}
@@ -92,8 +110,10 @@ export function ZakatScreen() {
                             className="zakat-input"
                             dir="rtl"
                             inputMode="decimal"
-                            value={saved.gramPrice}
-                            placeholder="٠"
+                            value={shown('price', saved.gramPrice)}
+                            placeholder="اكتب سعر الجرام"
+                            onFocus={() => setFocusKey('price')}
+                            onBlur={() => setFocusKey(null)}
                             onChange={(event) => setSaved({ ...saved, gramPrice: toArabic(event.target.value) })}
                         />
                         <span className="src-note">
@@ -114,11 +134,11 @@ export function ZakatScreen() {
 
                 <p className="block-label">المال الزكوي</p>
                 <article className="frame src-card">
-                    {field('النقد والحسابات البنكية', cash, setCash)}
-                    {field('قيمة الذهب اللي عندك (مش للزينة)', goldValue, setGoldValue)}
-                    {field('قيمة الفضة', silverValue, setSilverValue)}
-                    {field('عروض التجارة', trade, setTrade)}
-                    {field('ديون عليك (بتتخصم)', debts, setDebts)}
+                    {field('cash', 'النقد والحسابات البنكية', cash, setCash, 'اكتب المبلغ')}
+                    {field('gold', 'قيمة الذهب اللي عندك (مش للزينة)', goldValue, setGoldValue, 'اكتب القيمة')}
+                    {field('silver', 'قيمة الفضة', silverValue, setSilverValue, 'اكتب القيمة')}
+                    {field('trade', 'عروض التجارة', trade, setTrade, 'اكتب المبلغ')}
+                    {field('debts', 'ديون عليك (بتتخصم)', debts, setDebts, 'اكتب المبلغ')}
                 </article>
 
                 <p className="block-label">النتيجة</p>

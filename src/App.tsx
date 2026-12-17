@@ -834,10 +834,10 @@ function TasbeehPanel() {
 
                 <button type="button" className="tap-area" onClick={tap} aria-label="عدّ التسبيح">
                     <span className="tap-count">
-                        {target > 0 ? `${arDigits(count)} من ${arDigits(target)}` : arDigits(count)}
+                        {target > 0 ? `${arDigits(count)} من ${arDigits(target)}` : arCount(count)}
                     </span>
                     <span className="tap-rounds">
-                        الجولات: <bdi>{arDigits(rounds)}</bdi>
+                        الجولات: <bdi>{arCount(rounds)}</bdi>
                     </span>
                     <span className="beads" aria-hidden="true">
                         {Array.from({ length: beads }, (_, index) => (
@@ -893,7 +893,7 @@ function TasbeehPanel() {
                 </div>
 
                 <p className="note">
-                    إجمالي اليوم <bdi>{arDigits(total)}</bdi> تسبيحة. العدد محفوظ على الجهاز.
+                    إجمالي اليوم <bdi>{arCount(total)}</bdi> تسبيحة. العدد محفوظ على الجهاز.
                 </p>
             </section>
         </div>

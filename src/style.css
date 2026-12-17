@@ -4454,3 +4454,30 @@ html.is-reading .reader-bar {
     line-height: 1.75;
     color: var(--ink-3);
 }
+
+/* 3.8: إطار المصحف على قد المحتوى، والفراغ ما بينش كأن الصفحة ناقصة */
+.quran-screen.is-reader .mushaf-page {
+    min-height: 0;
+    align-content: start;
+}
+
+.quran-screen.is-reader .reader-scroll {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.quran-screen.is-reader .mushaf-page {
+    margin-block: 0;
+}
+
+/* الحقل وقت الكتابة: إطار ذهبي واضح بدل الإطار الأسود الافتراضي */
+.zakat-input:focus {
+    outline: none;
+    border-color: var(--metal);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--metal) 28%, transparent);
+}
+
+.quran-screen.is-reader .reader-dock {
+    margin-top: auto;
+}
