@@ -1,26 +1,32 @@
 import { ClampText } from './ClampText';
-import { useFavorites } from './favorites';
+import type { FavoritesApi } from './favorites';
 import { copyText } from './clipboard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TextField } from '@instinct/files';
-import { loadSearchIndex } from './search';
+import { loadHadith, type HadithBook } from './corpus';
+import { normalizeAr } from './search';
 import { normalizeAr } from './search';
 import type { HadithBook } from './corpus';
 import { arDigits } from './prayer';
 
 const PAGE = 40;
 
-export function HadithPanel() {
+export function HadithPanel({ fav }: { fav: FavoritesApi }) {
     const [books, setBooks] = useState<HadithBook[] | null>(null);
-    const [norm, setNorm] = useState<Map<string, string[]> | null>(null);
+    const [norm, setNorm] = useState<Map<string, string[]>>(new Map());
+    const [busy, setBusy] = useState(false);
     const [stage, setStage] = useState('بنحمّل الأحاديث…');
     const [bookId, setBookId] = useState('all');
+    const [typed, setTyped] = useState('');
     const [query, setQuery] = useState('');
+    useEffect(() => {
+        const timer = window.setTimeout(() => setQuery(typed), 180);
+        return () => window.clearTimeout(timer);
+    }, [typed]);
     const [shown, setShown] = useState(PAGE);
     const [open, setOpen] = useState<string | null>(null);
     // Ids whose text is really cut by the clamp; only those get "read fully".
     const [cut, setCut] = useState<Set<string>>(new Set());
-    const fav = useFavorites();
     const [note, setNote] = useState('');
     const markCut = useCallback((id: string, isCut: boolean) => {
         setCut((prev) => {
@@ -34,10 +40,9 @@ export function HadithPanel() {
 
     useEffect(() => {
         let live = true;
-        void loadSearchIndex(setStage).then((index) => {
+        void loadHadith().then((list) => {
             if (!live) return;
-            setBooks(index.books);
-            setNorm(index.hadithNorm);
+            setBooks(list);
             setStage('');
         });
         return () => {
@@ -45,20 +50,44 @@ export function HadithPanel() {
         };
     }, []);
 
+    // Normalising 16,674 texts is the expensive part of a search, so it happens
+    // for one book at a time and only once a search is actually typed.
+    const terms = useMemo(() => normalizeAr(query).split(' ').filter((word) => word.length >= 3), [query]);
+    useEffect(() => {
+        if (!books || terms.length === 0 || norm.size > 0) return;
+        let live = true;
+        setBusy(true);
+        void (async () => {
+            const next = new Map<string, string[]>();
+            for (const book of books) {
+                next.set(book.id, book.items.map((item) => normalizeAr(item.text)));
+                if (!live) return;
+                await new Promise((resolve) => window.setTimeout(resolve, 0));
+            }
+            if (!live) return;
+            setNorm(next);
+            setBusy(false);
+        })();
+        return () => {
+            live = false;
+        };
+    }, [books, terms, norm]);
+
     const copyHadith = async (text: string, ref: string) => {
         const ok = await copyText(`${text}\n\n${ref}`);
         setNote(ok ? 'اتنسخ الحديث.' : 'مقدرناش ننسخ الحديث دلوقتي.');
     };
 
     const rows = useMemo(() => {
-        if (!books || !norm) return [];
-        const terms = normalizeAr(query).split(' ').filter((word) => word.length >= 3);
+        if (!books) return [];
+        if (terms.length > 0 && norm.size === 0) return [];
         const out: { book: string; id: string; n: number; text: string; grade?: string; chapter?: string }[] = [];
         for (const book of books) {
             if (bookId !== 'all' && book.id !== bookId) continue;
-            const list = norm.get(book.id) ?? [];
+            const list = norm.get(book.id);
+            if (terms.length > 0 && !list) continue;
             for (let index = 0; index < book.items.length; index += 1) {
-                if (terms.length > 0 && !terms.every((term) => list[index]?.includes(term))) continue;
+                if (terms.length > 0 && !terms.every((term) => list?.[index]?.includes(term))) continue;
                 const item = book.items[index];
                 if (!item.text.trim()) continue;
                 out.push({ book: book.name, id: `${book.id}-${item.n}`, n: item.n, text: item.text, grade: item.grade, chapter: item.chapter });
@@ -97,14 +126,31 @@ export function HadithPanel() {
                     ))}
                 </div>
 
-                <TextField label="دوّر بكلمة في الحديث" value={query} onChange={(next) => { setQuery(next); setShown(PAGE); }} />
+                <div className="search-box">
+                    <span className="search-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="11" cy="11" r="7" />
+                            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                        </svg>
+                    </span>
+                    <input
+                        className="search-input has-icon"
+                        type="search"
+                        value={typed}
+                        onChange={(event) => { setTyped(event.target.value); setShown(PAGE); }}
+                        placeholder="اكتب كلمة…"
+                        aria-label="ابحث في الحديث"
+                    />
+                </div>
                 <p className="note">
-                    <bdi>{arDigits(rows.length)}</bdi> نتيجة
+                    {terms.length > 0 && norm.size === 0
+                        ? 'بيدوّر…'
+                        : <><bdi>{arDigits(rows.length)}</bdi> نتيجة</>}
                 </p>
 
                 <div className="hadith-list">
                     {rows.slice(0, shown).map((row) => (
-                        <article key={row.id} className="hadith-card">
+                        <article key={row.id} id={`h-${row.id}`} className="hadith-card">
                             <div className="src-head">
                                 <span className="src-ref">
                                     {row.book} — حديث <bdi>{arDigits(row.n)}</bdi>
@@ -113,8 +159,16 @@ export function HadithPanel() {
                                 {cut.has(row.id) || open === row.id ? (
                                     <button
                                         type="button"
-                                        className="src-more"
-                                        onClick={() => setOpen(open === row.id ? null : row.id)}
+                                        className="src-more is-action"
+                                        onClick={() => {
+                                            const next = open === row.id ? null : row.id;
+                                            setOpen(next);
+                                            if (next) {
+                                                window.setTimeout(() => {
+                                                    document.getElementById(`h-${row.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                                                }, 60);
+                                            }
+                                        }}
                                     >
                                         {open === row.id ? 'اقصر' : 'اقرأ كامل'}
                                     </button>

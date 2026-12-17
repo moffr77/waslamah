@@ -1411,7 +1411,7 @@ export default function App() {
                 <Route path="/qibla" element={<QiblaPanel city={place} />} />
                 <Route path="/quran" element={<QuranPanel fav={favorites} />} />
                 <Route path="/ask" element={<AskPanel fav={favorites} />} />
-                <Route path="/hadith" element={<HadithPanel />} />
+                <Route path="/hadith" element={<HadithPanel fav={favorites} />} />
                 <Route path="/settings" element={<SettingsPanel
                     place={place}
                     cityId={cityId}

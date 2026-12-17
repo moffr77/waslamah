@@ -1991,9 +1991,9 @@ body {
 
 .src-text {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.85;
-    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 2;
+    color: var(--ink);
     display: -webkit-box;
     -webkit-line-clamp: 6;
     -webkit-box-orient: vertical;
@@ -2002,6 +2002,8 @@ body {
 
 .src-text.is-open {
     display: block;
+    font-size: 16.5px;
+    line-height: 2.15;
 }
 
 .src-more {
@@ -2014,6 +2016,28 @@ body {
     font-size: 12px;
     padding: 0;
 }
+
+/* a real action, not a faint caption */
+.src-more.is-action {
+    color: var(--gold-ink);
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--frame-line);
+    background: var(--sheet-2);
+}
+
+.search-box { position: relative; }
+.search-box .search-icon {
+    position: absolute;
+    inset-inline-end: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-3);
+    display: flex;
+}
+.search-input.has-icon { padding-inline-end: 40px; }
 
 .src-note {
     margin: 0;
