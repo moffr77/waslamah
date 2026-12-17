@@ -208,7 +208,7 @@ export function DailyCards({ onOpen }: { onOpen: (route: string) => void }) {
                 if (live) {
                     setHadith({
                         text: item.text,
-                        ref: `${book.name} · حديث ${digits(item.n)}`,
+                        ref: `${book.name}${item.chapter ? ` · ${item.chapter}` : ''} · حديث ${digits(item.n)}`,
                         grade: item.grade ?? '',
                     });
                 }

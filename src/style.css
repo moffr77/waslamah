@@ -3805,3 +3805,41 @@ html.is-reading .reader-bar {
     font-size: 14px;
     cursor: pointer;
 }
+
+/* ---------------------------------------------------- tafsir + juz layout */
+
+.tafsir-ayah {
+    text-align: start;
+    text-align-last: start;
+    white-space: normal;
+}
+
+.tafsir-block {
+    display: grid;
+    gap: 4px;
+}
+
+.tafsir-block .block-label {
+    margin: 0;
+}
+
+.sheet-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.sheet-actions .btn {
+    flex: 1;
+}
+
+/* the juz grid must scroll clear of the tab bar */
+.juz-grid {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.src-chapter {
+    display: block;
+    font-size: 11.5px;
+    color: var(--ink-2);
+    margin-top: 2px;
+}

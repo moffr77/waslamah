@@ -8,7 +8,7 @@ import { SURAHS } from './quran';
 import { TAFSIR_GZ } from './data/tafsir';
 import { HADITH_GZ } from './data/hadith';
 
-export type HadithItem = { n: number; text: string; grade?: string };
+export type HadithItem = { n: number; text: string; grade?: string; chapter?: string };
 export type HadithBook = { id: string; name: string; items: HadithItem[] };
 
 function b64ToBytes(b64: string): Uint8Array {
@@ -36,15 +36,18 @@ let hadithPromise: Promise<HadithBook[]> | null = null;
 
 export function loadHadith(): Promise<HadithBook[]> {
     hadithPromise ??= inflate(HADITH_GZ).then((text) => {
-        const raw = JSON.parse(text) as [string, string, [number, string, string?][]][];
+        const raw = JSON.parse(text) as [string, string, [number, string, string?, string?][]][];
         return raw.map(([id, name, items]) => ({
             id,
             name,
-            items: items.map(([n, body, grade]) => {
+            items: items.map(([n, body, grade, chapter]) => {
                 // The source keeps its own line breaks as <br> tags; shown raw they
                 // print as literal markup, so they become spaces here.
                 const clean = body.replace(/<\s*\/?\s*br\s*\/?\s*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s{2,}/g, ' ').trim();
-                return grade ? { n, text: clean, grade } : { n, text: clean };
+                const item: HadithItem = { n, text: clean };
+                if (grade) item.grade = grade;
+                if (chapter) item.chapter = chapter;
+                return item;
             }),
         }));
     });

@@ -32,7 +32,7 @@ export function HadithPanel() {
     const rows = useMemo(() => {
         if (!books || !norm) return [];
         const terms = normalizeAr(query).split(' ').filter((word) => word.length >= 3);
-        const out: { book: string; id: string; n: number; text: string; grade?: string }[] = [];
+        const out: { book: string; id: string; n: number; text: string; grade?: string; chapter?: string }[] = [];
         for (const book of books) {
             if (bookId !== 'all' && book.id !== bookId) continue;
             const list = norm.get(book.id) ?? [];
@@ -40,7 +40,7 @@ export function HadithPanel() {
                 if (terms.length > 0 && !terms.every((term) => list[index]?.includes(term))) continue;
                 const item = book.items[index];
                 if (!item.text.trim()) continue;
-                out.push({ book: book.name, id: `${book.id}-${item.n}`, n: item.n, text: item.text, grade: item.grade });
+                out.push({ book: book.name, id: `${book.id}-${item.n}`, n: item.n, text: item.text, grade: item.grade, chapter: item.chapter });
 
             }
         }
@@ -86,6 +86,7 @@ export function HadithPanel() {
                             <div className="src-head">
                                 <span className="src-ref">
                                     {row.book} — حديث <bdi>{arDigits(row.n)}</bdi>
+                                    {row.chapter ? <span className="src-chapter">{row.chapter}</span> : null}
                                 </span>
                                 <button
                                     type="button"

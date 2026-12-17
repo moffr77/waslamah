@@ -512,38 +512,42 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                             </button>
                         </div>
                         <p className="tafsir-ayah">{SURAHS.find((entry) => entry.n === open.surah)?.ayahs[open.ayah - 1]}</p>
-                        <p className="block-label">تفسير الميسر</p>
-                        <button type="button" className="btn is-ghost" aria-pressed={fav.has(`ayah:${open.surah}:${open.ayah}`)} onClick={() => {
-                            const surah = SURAHS.find((entry) => entry.n === open.surah);
-                            if (!surah) return;
-                            fav.toggle({id:`ayah:${open.surah}:${open.ayah}`,kind:'ayah',ref:`${surah.name}: ${open.ayah}`,text:surah.ayahs[open.ayah - 1],note:'القرآن الكريم',url:`https://quran.com/${open.surah}/${open.ayah}`});
-                        }}>{fav.has(`ayah:${open.surah}:${open.ayah}`) ? '★ محفوظة' : '☆ احفظ الآية'}</button>
-                        {tafsir ? (
-                            <p className="tafsir-text">{tafsir}</p>
-                        ) : (
-                            <p className="note">بيجيب التفسير…</p>
-                        )}
-                        <button
-                            type="button"
-                            className="btn is-ghost"
-                            onClick={async () => {
+                        <div className="tafsir-block">
+                            <p className="block-label">تفسير الميسر</p>
+                            {tafsir ? (
+                                <p className="tafsir-text">{tafsir}</p>
+                            ) : (
+                                <p className="note">بيجيب التفسير…</p>
+                            )}
+                        </div>
+                        <div className="sheet-actions">
+                            <button type="button" className="btn is-ghost" aria-pressed={fav.has(`ayah:${open.surah}:${open.ayah}`)} onClick={() => {
                                 const surah = SURAHS.find((entry) => entry.n === open.surah);
                                 if (!surah) return;
-                                const text = `${surah.ayahs[open.ayah - 1]}\n\nسورة ${surah.name} · آية ${arabicDigits(open.ayah)}`;
-                                try {
-                                    if (navigator.share) {
-                                        await navigator.share({ title: `سورة ${surah.name}`, text });
-                                    } else {
-                                        await navigator.clipboard.writeText(text);
-                                        setAudioNote('اتنسخت الآية، الصقها في أي مكان.');
+                                fav.toggle({id:`ayah:${open.surah}:${open.ayah}`,kind:'ayah',ref:`${surah.name}: ${open.ayah}`,text:surah.ayahs[open.ayah - 1],note:'القرآن الكريم',url:`https://quran.com/${open.surah}/${open.ayah}`});
+                            }}>{fav.has(`ayah:${open.surah}:${open.ayah}`) ? '★ محفوظة' : '☆ احفظ الآية'}</button>
+                            <button
+                                type="button"
+                                className="btn is-ghost"
+                                onClick={async () => {
+                                    const surah = SURAHS.find((entry) => entry.n === open.surah);
+                                    if (!surah) return;
+                                    const text = `${surah.ayahs[open.ayah - 1]}\n\nسورة ${surah.name} · آية ${arabicDigits(open.ayah)}`;
+                                    try {
+                                        if (navigator.share) {
+                                            await navigator.share({ title: `سورة ${surah.name}`, text });
+                                        } else {
+                                            await navigator.clipboard.writeText(text);
+                                            setAudioNote('اتنسخت الآية، الصقها في أي مكان.');
+                                        }
+                                    } catch {
+                                        setAudioNote('مقدرناش نشارك الآية دلوقتي.');
                                     }
-                                } catch {
-                                    setAudioNote('مقدرناش نشارك الآية دلوقتي.');
-                                }
-                            }}
-                        >
-                            شارك الآية
-                        </button>
+                                }}
+                            >
+                                شارك الآية
+                            </button>
+                        </div>
                         <p className="note">
                             التفسير من «الميسر» لمجمع الملك فهد لطباعة المصحف الشريف. الآية على{' '}
                             <a className="link" href={`https://quran.com/${open.surah}/${open.ayah}`} target="_blank" rel="noreferrer">
