@@ -8,7 +8,7 @@ export function PatternBackdrop() {
         <svg className="backdrop" aria-hidden="true">
             <defs>
                 <pattern id="deen-lattice" width="96" height="96" patternUnits="userSpaceOnUse">
-                    <g fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="1.1">
+                    <g fill="none" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="0.8" shapeRendering="geometricPrecision">
                         <path d="M48 8 60 20 76 20 76 36 88 48 76 60 76 76 60 76 48 88 36 76 20 76 20 60 8 48 20 36 20 20 36 20Z" />
                         <circle cx="48" cy="48" r="13" />
                     </g>

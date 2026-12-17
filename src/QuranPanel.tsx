@@ -38,6 +38,14 @@ function arabicDigits(value: number): string {
 
 const JUZ_OF_PAGE = (page: number) => PAGE_JUZ[page];
 
+/** The first mushaf page of a juz, read off the page→juz table. */
+const juzFirstPage = (juz: number): number => {
+    for (let page = 1; page <= PAGE_COUNT; page += 1) {
+        if (PAGE_JUZ[page] === juz) return page;
+    }
+    return 1;
+};
+
 import type { FavoritesApi } from './favorites';
 
 export function QuranPanel({ fav }: {fav: FavoritesApi}) {
@@ -53,6 +61,10 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
     const [dl, setDl] = useState<Record<number, number>>({});
     const [audioNote, setAudioNote] = useState('');
     const touchX = useRef<number | null>(null);
+    const [scale, setScale] = useStored<number>('deen.quran.scale.v1', 1);
+    const [marks, setMarks] = useStored<number[]>('deen.quran.marks.v1', []);
+    const [juzOpen, setJuzOpen] = useState(false);
+    const [marksOpen, setMarksOpen] = useState(false);
 
     useEffect(() => {
         // The reading screen hides the global bar so the page gets the whole screen.
@@ -154,6 +166,23 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                         صفحة <bdi>{arabicDigits(page)}</bdi> من <bdi>{arabicDigits(PAGE_COUNT)}</bdi> · الجزء <bdi>{arabicDigits(JUZ_OF_PAGE(page))}</bdi>
                     </span>
                 </div>
+                <button
+                    type="button"
+                    className={`round-btn${marks.includes(page) ? ' is-marked' : ''}`}
+                    aria-label={marks.includes(page) ? 'امسح العلامة' : 'احفظ علامة على الصفحة'}
+                    aria-pressed={marks.includes(page)}
+                    onClick={() => setMarks(marks.includes(page) ? marks.filter((entry) => entry !== page) : [...marks, page].slice(-40))}
+                >
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <path
+                            d="M12 4.2l2.3 4.9 5.2.7-3.8 3.7.9 5.3-4.6-2.6-4.6 2.6.9-5.3L4.5 9.8l5.2-.7Z"
+                            fill={marks.includes(page) ? 'currentColor' : 'none'}
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinejoin="round"
+                        />
+                    </svg>
+                </button>
                 <button type="button" className="round-btn" aria-label="خيارات القراءة" onClick={() => setMore(true)}>
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                         <circle cx="6" cy="12" r="1.7" fill="currentColor" />
@@ -163,7 +192,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                 </button>
             </header>
 
-            <div className="reader-scroll" ref={reading} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div className="reader-scroll" ref={reading} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ ['--quran-scale' as string]: String(scale) }}>
                 <div className="mushaf-page" role="group" aria-label={`صفحة ${page} من المصحف`}>
                     <div className="mushaf-body">
                         {items.map((entry) => {
@@ -288,6 +317,15 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                             <button type="button" className="more-row" onClick={() => { setMore(false); setIndex(true); }}>
                                 <span className="more-text"><span className="more-title">الانتقال إلى سورة</span><span className="more-sub">فهرس السور الـ ١١٤</span></span>
                             </button>
+                            <button type="button" className="more-row" onClick={() => { setMore(false); setJuzOpen(true); }}>
+                                <span className="more-text"><span className="more-title">الانتقال إلى جزء</span><span className="more-sub">الأجزاء الـ ٣٠</span></span>
+                            </button>
+                            <button type="button" className="more-row" onClick={() => { setMore(false); setMarksOpen(true); }}>
+                                <span className="more-text">
+                                    <span className="more-title">العلامات المرجعية</span>
+                                    <span className="more-sub">{marks.length ? `${arabicDigits(marks.length)} علامة محفوظة` : 'احفظ صفحتك الحالية'}</span>
+                                </span>
+                            </button>
                             <button type="button" className="more-row" onClick={() => { setMore(false); if (items[0]) setOpen({ surah: items[0].surah, ayah: items[0].ayah }); }}>
                                 <span className="more-text"><span className="more-title">تفسير هذه الصفحة</span><span className="more-sub">تفسير الميسر لكل آية</span></span>
                             </button>
@@ -309,6 +347,26 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                                 </button>
                             )}
                         </div>
+                        <p className="set-note">حجم الخط</p>
+                        <div className="chips-row">
+                            {[
+                                { value: 0.9, label: 'صغير' },
+                                { value: 1, label: 'متوسط' },
+                                { value: 1.15, label: 'كبير' },
+                                { value: 1.3, label: 'أكبر' },
+                            ].map((entry) => (
+                                <button
+                                    key={entry.value}
+                                    type="button"
+                                    className={`chip${Math.abs(scale - entry.value) < 0.01 ? ' is-on' : ''}`}
+                                    aria-pressed={Math.abs(scale - entry.value) < 0.01}
+                                    onClick={() => setScale(entry.value)}
+                                >
+                                    {entry.label}
+                                </button>
+                            ))}
+                        </div>
+                        <p className="set-note">التلاوة</p>
                         <div className="chips-row">
                             <button type="button" className={`chip${player.repeat ? ' is-on' : ''}`} aria-pressed={player.repeat} onClick={() => setRepeat(!player.repeat)}>
                                 تكرار
@@ -365,6 +423,83 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                 </div>
             ) : null}
 
+            {juzOpen ? (
+                <div className="sheet-layer" role="dialog" aria-label="فهرس الأجزاء">
+                    <div className="sheet-card">
+                        <div className="sheet-head">
+                            <span className="sheet-title">الأجزاء الـ ٣٠</span>
+                            <button type="button" className="round-btn dark" onClick={() => setJuzOpen(false)} aria-label="إغلاق">
+                                <CloseIcon size={18} />
+                            </button>
+                        </div>
+                        <div className="juz-grid">
+                            {Array.from({ length: 30 }, (_, index) => index + 1).map((juz) => {
+                                const first = juzFirstPage(juz);
+                                const active = JUZ_OF_PAGE(page) === juz;
+                                return (
+                                    <button
+                                        key={juz}
+                                        type="button"
+                                        className={`juz-cell${active ? ' is-on' : ''}`}
+                                        onClick={() => {
+                                            go(first);
+                                            setJuzOpen(false);
+                                        }}
+                                    >
+                                        <span className="juz-no">{arabicDigits(juz)}</span>
+                                        <span className="juz-page">صفحة {arabicDigits(first)}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            ) : null}
+
+            {marksOpen ? (
+                <div className="sheet-layer" role="dialog" aria-label="العلامات المرجعية">
+                    <div className="sheet-card">
+                        <div className="sheet-head">
+                            <span className="sheet-title">العلامات المرجعية</span>
+                            <button type="button" className="round-btn dark" onClick={() => setMarksOpen(false)} aria-label="إغلاق">
+                                <CloseIcon size={18} />
+                            </button>
+                        </div>
+                        {marks.length === 0 ? (
+                            <p className="note">مفيش علامات لسه. اضغط النجمة في شريط القراءة عشان تحفظ صفحتك.</p>
+                        ) : (
+                            <div className="marks-list">
+                                {[...marks].reverse().map((entry) => (
+                                    <div key={entry} className="mark-row">
+                                        <button
+                                            type="button"
+                                            className="mark-open"
+                                            onClick={() => {
+                                                go(entry);
+                                                setMarksOpen(false);
+                                            }}
+                                        >
+                                            <span className="mark-page">صفحة {arabicDigits(entry)}</span>
+                                            <span className="mark-surah">
+                                                {SURAHS.find((item) => item.n === (pageSurahs(entry)[0] ?? 1))?.name ?? ''} · الجزء {arabicDigits(JUZ_OF_PAGE(entry))}
+                                            </span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="mark-del"
+                                            aria-label={`امسح علامة صفحة ${arabicDigits(entry)}`}
+                                            onClick={() => setMarks(marks.filter((value) => value !== entry))}
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            ) : null}
+
             {open ? (
                 <div className="sheet-layer" role="dialog" aria-label="تفسير الآية">
                     <div className="sheet-card">
@@ -388,6 +523,27 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                         ) : (
                             <p className="note">بيجيب التفسير…</p>
                         )}
+                        <button
+                            type="button"
+                            className="btn is-ghost"
+                            onClick={async () => {
+                                const surah = SURAHS.find((entry) => entry.n === open.surah);
+                                if (!surah) return;
+                                const text = `${surah.ayahs[open.ayah - 1]}\n\nسورة ${surah.name} · آية ${arabicDigits(open.ayah)}`;
+                                try {
+                                    if (navigator.share) {
+                                        await navigator.share({ title: `سورة ${surah.name}`, text });
+                                    } else {
+                                        await navigator.clipboard.writeText(text);
+                                        setAudioNote('اتنسخت الآية، الصقها في أي مكان.');
+                                    }
+                                } catch {
+                                    setAudioNote('مقدرناش نشارك الآية دلوقتي.');
+                                }
+                            }}
+                        >
+                            شارك الآية
+                        </button>
                         <p className="note">
                             التفسير من «الميسر» لمجمع الملك فهد لطباعة المصحف الشريف. الآية على{' '}
                             <a className="link" href={`https://quran.com/${open.surah}/${open.ayah}`} target="_blank" rel="noreferrer">

@@ -1254,7 +1254,7 @@ export default function App() {
                         <span className="brand-tag">دينك.. حياتك.. نجاتك.</span>
                     </div>
                 </div>
-                <span className="brand-place">{place.name}</span>
+                <span className="brand-place">{place.source === 'device' ? (place.near ? `${place.near} · موقعك` : 'موقعك') : place.name}</span>
                 <button
                     type="button"
                     className="appbar-help"
