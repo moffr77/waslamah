@@ -4,7 +4,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
-  "version": "3.7.0",
+  "version": "3.8.0",
   "scripts": {
     "test:prayer": "esbuild static/prayer-test.ts --bundle --platform=node --format=esm --outfile=/tmp/prayer-test.mjs --log-level=error && TZ=Africa/Cairo node /tmp/prayer-test.mjs",
     "test:matn": "npx esbuild static/matn-test.ts --bundle --platform=node --format=esm --outfile=/tmp/matn-test.mjs --log-level=error && node /tmp/matn-test.mjs",

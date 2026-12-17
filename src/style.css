@@ -4284,3 +4284,173 @@ html.is-reading .reader-bar {
     padding: 8px 14px;
 }
 .zakat-choice.is-on { border-color: var(--gold); color: var(--gold); }
+
+/* ------------------------------------------------- ٣٫٨: جولة الشكل والوضوح */
+/* كل اللي هنا شكل بس: خلفية أنظف، كروت ومسافات موحّدة، عناوين بتسلسل واضح،
+   وأزرار أكبر بتباين أعلى. مفيش أي لمس للمواقيت أو نص القرآن. */
+:root {
+    --r-card: 20px;
+    --e1: 0 1px 2px rgba(6, 40, 28, 0.06), 0 6px 18px rgba(6, 40, 28, 0.07);
+    --e2: 0 10px 28px rgba(6, 40, 28, 0.12);
+}
+
+.app[data-theme='dark'] {
+    --e1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.3);
+    --e2: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* خلفية أهدى وأقل زحمة */
+.app {
+    background: radial-gradient(120% 82% at 50% -12%, #0f6a4c 0%, #0a5039 40%, #063024 76%, #041d15 100%);
+}
+
+.app[data-theme='dark'] {
+    background: radial-gradient(120% 82% at 50% -12%, #0a4531 0%, #06321f 44%, #031f14 78%, #02120b 100%);
+}
+
+.backdrop {
+    opacity: 0.055;
+}
+
+/* تسلسل العناوين: عنوان واضح، سطر تحت أهدى، وفاصل قسم ذهبي صغير */
+.screen-head {
+    padding: 2px 20px 16px;
+}
+
+.screen-title {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.28;
+}
+
+.screen-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.74);
+}
+
+.block-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--green);
+    opacity: 0.92;
+}
+
+/* كروت ومسافات موحّدة */
+.sheet {
+    gap: 12px;
+    padding: 16px 16px 28px;
+}
+
+.frame,
+.map-card,
+.dial-card,
+.home-hero {
+    border-radius: var(--r-card);
+}
+
+/* أزرار أكبر وتباين أعلى */
+.btn {
+    min-height: 52px;
+    font-size: 15.5px;
+    font-weight: 700;
+}
+
+.btn.is-ghost {
+    border: 1px solid var(--frame-line);
+    background: var(--sheet-2);
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.src-more.is-action {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--frame-line);
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.zakat-choice {
+    min-height: 42px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.zakat-input {
+    min-height: 48px;
+    font-size: 17px;
+}
+
+/* الأرقام في الواجهة تبان واضحة دايمًا */
+.tab-label,
+.more-sub,
+.src-note {
+    letter-spacing: 0;
+}
+
+/* --------------- ٣٫٨ (٢): تفاصيل الشكل — كروت أنضف وتسلسل أقوى --------------- */
+
+/* مساحة أوسع بين الكروت = إحساس أهدى */
+.home-screen { gap: 16px; }
+.home-cards { gap: 12px; }
+
+/* كارت أنضف: حشو موحّد وحد ذهبي رفيع وخط لمعان خفيف من فوق */
+.frame,
+.daily-card {
+    padding: 18px;
+    border-radius: var(--r-card);
+    border: 1px solid var(--frame-line);
+}
+
+/* عنوان الكارت الصغير: نفس الحجم والوزن في كل الشاشات */
+.daily-kicker,
+.src-chapter,
+.block-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--gold-ink);
+    opacity: 0.95;
+}
+
+/* الصلاة الجاية: الوقت هو البطل */
+.next-hero-time {
+    font-size: 44px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.next-hero-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--gold-ink);
+}
+
+/* شريط سفلي أنضف: خط رفيع من فوق وتباين أوضح للتاب المفتوح */
+.tabbar {
+    border-top: 1px solid var(--frame-line);
+    background: color-mix(in srgb, var(--sheet) 96%, transparent);
+    padding-top: 9px;
+}
+
+.tab {
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.tab[aria-current='page'] {
+    font-weight: 700;
+}
+
+/* الملاحظات الصغيرة: نفس الحجم واللون في كل الشاشات */
+.note,
+.src-note {
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--ink-3);
+}
