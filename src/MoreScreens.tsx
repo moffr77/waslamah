@@ -14,6 +14,7 @@ import { APP_VERSION } from './version';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 import { MORNING } from './adhkar';
+import { DUA_REFS } from './DuasScreen';
 
 const digits = (value: number) =>
     String(value)
@@ -219,6 +220,9 @@ export function DailyCards({ onOpen }: { onOpen: (route: string) => void }) {
         };
     }, []);
     const dhikr = MORNING[dayOfYear(new Date()) % MORNING.length];
+    // One Qur'anic du'a a day, taken from the same verse list the du'as screen shows.
+    const duaPick = DUA_REFS[dayOfYear(new Date()) % DUA_REFS.length];
+    const dua = { text: ayahText(duaPick.surah, duaPick.ayah), ref: `${surahName(duaPick.surah)} · آية ${digits(duaPick.ayah)}` };
     return (
         <div className="daily-list">
             <button type="button" className="frame daily-card" onClick={() => onOpen('/quran')}>
@@ -233,6 +237,11 @@ export function DailyCards({ onOpen }: { onOpen: (route: string) => void }) {
                     {hadith ? hadith.ref : ''}
                     {hadith && hadith.grade ? ` · ${hadith.grade}` : ''}
                 </span>
+            </button>
+            <button type="button" className="frame daily-card" onClick={() => onOpen('/duaa')}>
+                <span className="daily-kicker">دعاء اليوم</span>
+                <span className="daily-text">{dua.text}</span>
+                <span className="daily-ref">{dua.ref}</span>
             </button>
             <button type="button" className="frame daily-card" onClick={() => onOpen('/adhkar')}>
                 <span className="daily-kicker">ذكر اليوم</span>

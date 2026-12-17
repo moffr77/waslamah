@@ -36,6 +36,7 @@ import { MapStrip, MosqueScene, MosqueSkyline, PatternBackdrop } from './art';
 import { BellIcon, Chevron, CloseIcon, PrayerGlyph, TabIcon, TileGlyph, type TabName } from './icons';
 import { BrandMark, Splash } from './brand';
 import { PrayerLog } from './PrayerLog';
+import { DuasScreen } from './DuasScreen';
 import { hijriLabel, hijriOf } from './hijri';
 import {
     METHODS,
@@ -605,8 +606,26 @@ function QiblaPanel({ city }: { city: City }) {
                     </p>
                 </div>
 
-                <button type="button" className="btn" onClick={() => void start()}>
-                    {state === 'blocked' ? 'البوصلة مش متاحة، استخدم الزاوية' : state === 'on' ? 'البوصلة شغالة' : 'شغّل بوصلة الموبايل'}
+                <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                        if (state === 'on') {
+                            // Re-reading the sensor is the calibration: clear the old
+                            // reading so the hint shows until a fresh one arrives.
+                            setAccuracy(null);
+                            setHeading(null);
+                            start();
+                            return;
+                        }
+                        void start();
+                    }}
+                >
+                    {state === 'blocked'
+                        ? 'البوصلة مش متاحة، استخدم الزاوية'
+                        : state === 'on'
+                          ? 'معايرة البوصلة'
+                          : 'شغّل بوصلة الموبايل'}
                 </button>
                 <p className="note">
                     الزاوية محسوبة من الشمال الحقيقي بخط الدائرة العظمى بين مكانك والكعبة، ومش محتاجة نت.
@@ -1204,7 +1223,7 @@ export default function App() {
         note:
             device.status === 'device' && device.fix
                 ? `المواقيت والقبلة على إحداثيات موبايلك: ${device.fix.lat.toFixed(4)}، ${device.fix.lng.toFixed(4)} بدقة حوالي ${device.fix.accuracy} متر، والتوقيت بتوقيت الجهاز.`
-                : device.message || 'لسه مجبناش موقعك. لو سمحت للموبايل، المواقيت هتتحسب على مكانك بالظبط بدل المدينة.',
+                : device.message || 'المواقيت محسوبة على المدينة المختارة. فعّل موقعي من الموبايل لدقة أعلى.',
         showPrompt: locMode === 'auto' && (device.status === 'denied' || device.status === 'error' || !locAsked),
         onAsk: () => {
             if (locMode === 'auto' && locModeSaved.ready) setLocMode('auto');
@@ -1336,6 +1355,7 @@ export default function App() {
             <Routes>
                 <Route path="/" element={<HomePanel city={place} method={method} asrHanafi={asrHanafi} rounding={rounding} now={now} loc={loc} />} />
                 <Route path="/log" element={<PrayerLog city={place} />} />
+                <Route path="/duaa" element={<DuasScreen />} />
                 <Route
                     path="/prayers"
                     element={

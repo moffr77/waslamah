@@ -4106,3 +4106,75 @@ html.is-reading .reader-bar {
     border-color: var(--gold);
     color: var(--ink);
 }
+
+/* ------------------------------------------------------------------ duas */
+
+.dua-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.dua-card {
+    display: grid;
+    gap: 6px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--frame-line);
+    background: var(--surface);
+    box-shadow: var(--e1);
+}
+
+.dua-theme {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--gold-ink);
+}
+
+.dua-text {
+    margin: 0;
+    font-family: var(--app-display);
+    font-size: 16.5px;
+    line-height: 2;
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.dua-text.is-open {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+.dua-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dua-ref {
+    font-size: 11.5px;
+    color: var(--ink-2);
+}
+
+.dua-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.dua-btn {
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+}

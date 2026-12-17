@@ -201,6 +201,9 @@ export function SettingsPanel({
         setDailyReminders(next);
         saveReminders(next);
     };
+    // Latitude first, then longitude, in words so nobody has to guess the order.
+    const coords = (lat: number, lng: number) =>
+        `${arDigits(lat.toFixed(3))} شمال، ${arDigits(lng.toFixed(3))} شرق`;
     const clockValue = (hour: number, minute: number) =>
         `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     const [cityQuery, setCityQuery] = useState('');
@@ -292,11 +295,11 @@ export function SettingsPanel({
 
             <Card icon="pin" title="الموقع" sub="المواقيت والقبلة على مكانك بالظبط">
                 <div className="place-card">
-                    <span className="place-name">{place.name}</span>
+                    <span className="place-name">{place.source === 'device' ? place.name : currentCity.name}</span>
                     <span className="place-meta">
                         {place.source === 'device'
-                            ? `موقع الموبايل · دقة حوالي ${place.accuracy ?? 0} متر`
-                            : `المدينة المختارة · ${arDigits(place.lat.toFixed(3))}، ${arDigits(place.lng.toFixed(3))}`}
+                            ? `موقع الموبايل · دقة حوالي ${arDigits(place.accuracy ?? 0)} متر · ${coords(place.lat, place.lng)}`
+                            : `المدينة المختارة · ${coords(place.lat, place.lng)}`}
                     </span>
                 </div>
                 <div className="seg" role="group" aria-label="مصدر الموقع">
@@ -322,7 +325,7 @@ export function SettingsPanel({
                     {loc.status === 'asking' ? 'بنجيب موقعك…' : 'حدّث موقعي دلوقتي'}
                 </button>
                 <button type="button" className="set-row" onClick={() => setSheet('city')}>
-                    <span className="set-row-label">المدينة</span>
+                    <span className="set-row-label">غيّر المدينة</span>
                     <span className="set-row-value">
                         {currentCity.name}
                         <Chevron dir="start" size={16} />
