@@ -35,6 +35,7 @@ publishReminders();
 import { MapStrip, MosqueScene, MosqueSkyline, PatternBackdrop } from './art';
 import { BellIcon, Chevron, CloseIcon, PrayerGlyph, TabIcon, TileGlyph, type TabName } from './icons';
 import { BrandMark, Splash } from './brand';
+import { PrayerLog } from './PrayerLog';
 import { hijriLabel, hijriOf } from './hijri';
 import {
     METHODS,
@@ -352,6 +353,9 @@ function PrayerTimesPanel({
                 <p className="sheet-caption">
                     {offset === 0 ? 'دوس على الجرس تشغّل تنبيه الصلاة' : `مواقيت ${dayLabel(viewDate, city.tz)}`}
                 </p>
+                <NavLink to="/log" className="log-link">
+                    سجل صلاتك · تابع الخمس صلوات
+                </NavLink>
                 <p className="sheet-caption">
                     {method.label} · العصر {asrHanafi ? 'على مذهب الحنفي' : 'على مذهب الجمهور'} ·{' '}
                     {rounding === 'nearest' ? 'تقريب زي جوجل' : 'تقريب زي تقويم الهيئة'}
@@ -1286,6 +1290,7 @@ export default function App() {
 
             <Routes>
                 <Route path="/" element={<HomePanel city={place} method={method} asrHanafi={asrHanafi} rounding={rounding} now={now} loc={loc} />} />
+                <Route path="/log" element={<PrayerLog city={place} />} />
                 <Route
                     path="/prayers"
                     element={

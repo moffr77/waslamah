@@ -3843,3 +3843,152 @@ html.is-reading .reader-bar {
     color: var(--ink-2);
     margin-top: 2px;
 }
+
+/* ------------------------------------------------------------ prayer log */
+
+.log-daybar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0 10px;
+}
+
+.log-day {
+    font-family: var(--app-display);
+    font-size: 15px;
+    color: var(--ink);
+}
+
+.log-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.log-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--sheet-2);
+}
+
+.log-name {
+    font-size: 14.5px;
+    color: var(--ink);
+}
+
+.log-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.log-btn {
+    padding: 7px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.log-btn.is-on {
+    background: var(--green);
+    border-color: var(--green);
+    color: #06170f;
+    font-weight: 600;
+}
+
+.log-row.is-late .log-btn.is-late.is-on {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1408;
+}
+
+.log-row.is-missed .log-btn.is-missed.is-on {
+    background: #7a3b3b;
+    border-color: #7a3b3b;
+    color: #f7eaea;
+}
+
+.log-week {
+    margin-top: 14px;
+    display: grid;
+    gap: 8px;
+}
+
+.log-bars {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    align-items: end;
+    height: 92px;
+}
+
+.log-bar {
+    display: grid;
+    align-items: end;
+    height: 100%;
+    border-radius: 10px;
+    background: var(--green-soft);
+    position: relative;
+    overflow: hidden;
+}
+
+.log-bar-fill {
+    display: block;
+    width: 100%;
+    background: var(--green);
+    border-radius: 10px 10px 0 0;
+    min-height: 2px;
+}
+
+.log-bar-label {
+    position: absolute;
+    bottom: 2px;
+    inset-inline: 0;
+    text-align: center;
+    font-size: 10px;
+    color: var(--ink-2);
+}
+
+.log-link {
+    display: block;
+    margin-top: 8px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--green-soft);
+    color: var(--ink);
+    font-size: 13px;
+    text-align: center;
+    text-decoration: none;
+}
+
+/* the last line of the tafsir stays on the right, never centred */
+.tafsir-text {
+    text-align: start;
+    text-align-last: start;
+}
+
+/* a hadith card reads as three lines until the reader asks for the rest */
+.hadith-card .src-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hadith-card .src-text.is-open {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
