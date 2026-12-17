@@ -1182,6 +1182,7 @@ export default function App() {
     const [adhanSound, setAdhanSound, adhanSaved] = useStored<'full' | 'short' | 'silent'>('deen.adhan.sound.v1', 'full');
     const [adhanByPrayer, setAdhanByPrayer, byPrayerSaved] = useStored<Record<string, 'full' | 'short' | 'silent'>>('deen.adhan.byprayer.v1', {});
     const [prealert, setPrealert, prealertSaved] = useStored<number>('deen.prealert.v1', 0);
+    const [quiet, setQuiet, quietSaved] = useStored<boolean>('deen.quiet.v1', false);
     const [locMode, setLocMode, locModeSaved] = useStored<'auto' | 'city'>('deen.loc.mode.v1', 'auto');
     const [locAsked, setLocAsked] = useStored<boolean>('deen.loc.asked.v1', false);
     const device = useDeviceLocation();
@@ -1285,7 +1286,7 @@ export default function App() {
         );
     }, [place.lat, place.lng, place.name, place.tz, place.source, method.id, asrHanafi, rounding, todayKey, adhanSound, adhanByPrayer, reminders, prealert]);
 
-    const storageNote = [locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, roundingSaved.message, themeSaved.message, reminderSaved.message]
+    const storageNote = [locModeSaved.message, citySaved.message, methodSaved.message, asrSaved.message, roundingSaved.message, quietSaved.message, themeSaved.message, reminderSaved.message]
         .filter(Boolean)
         .join(' ');
 
@@ -1409,6 +1410,10 @@ export default function App() {
                     prealert={prealert}
                     setPrealert={(next) => {
                         if (prealertSaved.ready) setPrealert(next);
+                    }}
+                    quiet={quiet}
+                    setQuiet={(next) => {
+                        if (quietSaved.ready) setQuiet(next);
                     }}
                 />} />
                 <Route path="/adhkar" element={<AdhkarPanel city={place} />} />

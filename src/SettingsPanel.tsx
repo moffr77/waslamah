@@ -140,6 +140,8 @@ export function SettingsPanel({
     setAdhanByPrayer,
     prealert,
     setPrealert,
+    quiet,
+    setQuiet,
     onPreviewAdhan,
 }: {
     place: Place;
@@ -164,6 +166,8 @@ export function SettingsPanel({
     setAdhanByPrayer: (next: Record<string, SoundId>) => void;
     prealert: number;
     setPrealert: (next: number) => void;
+    quiet: boolean;
+    setQuiet: (next: boolean) => void;
     onPreviewAdhan: () => void;
 }) {
     const [sheet, setSheet] = useState<null | 'city' | 'method' | 'asr' | 'rounding' | 'sound' | 'perPrayer' | 'prealert'>(null);
@@ -399,6 +403,35 @@ export function SettingsPanel({
                         <Chevron dir="start" size={16} />
                     </span>
                 </button>
+                <div className="set-row is-static">
+                    <span className="set-row-label">
+                        وضع الهدوء
+                        <span className="opt-hint">الأذان يفضل إشعار من غير صوت في كل الصلوات، وينفع ترجّع الصوت في أي وقت</span>
+                    </span>
+                    <button
+                        type="button"
+                        className={`switch${quiet ? ' is-on' : ''}`}
+                        role="switch"
+                        aria-checked={quiet}
+                        aria-label="وضع الهدوء"
+                        onClick={() => {
+                            const next = !quiet;
+                            setQuiet(next);
+                            if (next) {
+                                const silent: Record<string, SoundId> = {};
+                                for (const key of REMINDABLE) silent[key] = 'silent';
+                                setAdhanByPrayer(silent);
+                                setAdhanSound('silent');
+                                setPrealert(0);
+                            } else {
+                                setAdhanByPrayer({});
+                                setAdhanSound('full');
+                            }
+                        }}
+                    >
+                        <span className="switch-dot" />
+                    </button>
+                </div>
                 <button type="button" className="set-row" onClick={() => setSheet('prealert')}>
                     <span className="set-row-label">تنبيه قبل الصلاة</span>
                     <span className="set-row-value">
