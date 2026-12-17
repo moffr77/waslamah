@@ -5,6 +5,7 @@ import { SETS, type DhikrSetId } from './adhkar';
 import { QuranPanel } from './QuranPanel';
 import { AskPanel } from './AskPanel';
 import { HadithPanel } from './HadithPanel';
+import { BackupScreen } from './BackupScreen';
 import { SettingsPanel } from './SettingsPanel';
 import { KhatmaScreen, QuizScreen, SahabaScreen, SearchScreen } from './MorePanels';
 import { useFavorites } from './favorites';
@@ -1459,6 +1460,7 @@ export default function App() {
                 <Route path="/quran" element={<QuranPanel fav={favorites} />} />
                 <Route path="/ask" element={<AskPanel fav={favorites} />} />
                 <Route path="/hadith" element={<HadithPanel fav={favorites} />} />
+                <Route path="/backup" element={<BackupScreen />} />
                 <Route path="/settings" element={<SettingsPanel
                     place={place}
                     cityId={cityId}
