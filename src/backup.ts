@@ -1,6 +1,8 @@
 // Everything the app keeps lives on the phone, under one prefix. A backup is that
 // whole set as one small JSON file: the prayer log, favourites, settings, the
 // khatma, fasting and adhkar counters. Nothing is uploaded anywhere.
+import { arDigits } from './prayer';
+
 const PREFIX = 'deen.';
 const APP = 'waslamah-backup';
 const FORMAT = 1;
@@ -99,7 +101,10 @@ export function restoreBackup(text: string): RestoreResult {
         ok: restored > 0,
         restored,
         skipped,
-        message: restored > 0 ? `تم استرجاع ${restored} عنصر. اقفل التطبيق وافتحه تاني.` : 'مفيش أي عنصر اتسترجع.',
+        message:
+            restored > 0
+                ? `تم استرجاع ${restored === 1 ? 'عنصر واحد' : `${arDigits(restored)} عناصر`}. اقفل التطبيق وافتحه تاني.`
+                : 'مفيش أي عنصر اتسترجع.',
     };
 }
 

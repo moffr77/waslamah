@@ -45,8 +45,8 @@ export function BackupScreen() {
     return (
         <div className="screen">
             <header className="screen-head">
-                <h2 className="screen-title">النسخ الاحتياطي والخصوصية</h2>
-                <p className="screen-sub">بياناتك على جهازك، والنسخة في إيدك</p>
+                <h2 className="screen-title">النسخ الاحتياطي</h2>
+                <p className="screen-sub">بياناتك على جهازك، والنسخة في إيدك، والخصوصية واضحة</p>
             </header>
             <section className="sheet">
                 <article className="frame src-card">
@@ -55,7 +55,9 @@ export function BackupScreen() {
                         <b> الختمة</b>، <b>الصيام</b>، <b>الأذكار والعداد</b>، و<b>آخر موضع في المصحف</b>. التطبيق مش بيعمل
                         حساب، ومفيش سيرفر بيحتفظ ببياناتك.
                     </p>
-                    <p className="src-note">المحفوظ على الجهاز الآن: {arDigits(saved)} عنصر.</p>
+                    <p className="src-note">
+                        المحفوظ على الجهاز الآن: {saved === 1 ? 'عنصر واحد' : `${arDigits(saved)} عناصر`}.
+                    </p>
                 </article>
 
                 <p className="block-label">نسخة احتياطية</p>
@@ -118,7 +120,7 @@ export function BackupScreen() {
                                 }
                                 const removed = clearEverything();
                                 setConfirmClear(false);
-                                setNote(`تم مسح ${arDigits(removed)} عنصر. اقفل التطبيق وافتحه تاني.`);
+                                setNote(`تم مسح ${removed === 1 ? 'عنصر واحد' : `${arDigits(removed)} عناصر`}. اقفل التطبيق وافتحه تاني.`);
                             }}
                         >
                             {confirmClear ? 'أكّد المسح' : 'امسح البيانات'}
