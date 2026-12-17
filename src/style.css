@@ -4257,3 +4257,30 @@ html.is-reading .reader-bar {
 .fast-cell.is-done { background: var(--green); border-color: var(--green); }
 .fast-cell.is-skip { background: transparent; border-style: dashed; }
 .fast-cell.is-today { outline: 2px solid var(--gold-ink); outline-offset: 1px; }
+
+/* زكاة: حقول واضحة، والأساس اللي اتختار بيبان */
+.zakat-field { display: grid; gap: 6px; margin-top: 14px; }
+.zakat-label { font-size: 13px; color: var(--ink-3); }
+.zakat-input {
+    appearance: none;
+    width: 100%;
+    border: 1px solid var(--frame-line);
+    border-radius: 12px;
+    background: var(--sheet-2);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    padding: 10px 12px;
+}
+.zakat-basis { display: flex; gap: 10px; flex-wrap: wrap; }
+.zakat-choice {
+    appearance: none;
+    border: 1px solid var(--frame-line);
+    border-radius: 999px;
+    background: none;
+    color: var(--ink-3);
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 14px;
+}
+.zakat-choice.is-on { border-color: var(--gold); color: var(--gold); }

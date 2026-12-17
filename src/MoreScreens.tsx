@@ -337,6 +337,7 @@ const MORE: { to: string; name: string; title: string; sub: string }[] = [
     { to: '/quotes', name: 'duas', title: 'اقتباسات', sub: 'آيات وأحاديث للمشاركة' },
     { to: '/reminder', name: 'ask', title: 'تذكير يومي', sub: 'آية أو حديث كل يوم' },
     { to: '/settings', name: 'settings', title: 'الإعدادات', sub: 'المظهر والموقع والحساب' },
+    { to: '/zakat', name: 'names', title: 'حاسبة الزكاة', sub: 'النصاب والزكاة بأرقامك' },
     { to: '/backup', name: 'settings', title: 'النسخ الاحتياطي والخصوصية', sub: 'نسخة من بياناتك، ومسحها' },
     { to: '/share', name: 'ask', title: 'مشاركة التطبيق', sub: 'ابعته لحد تحبه' },
     { to: '/about', name: 'names', title: 'حول التطبيق', sub: 'المصادر والنسخة' },

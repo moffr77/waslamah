@@ -6,6 +6,7 @@ import { QuranPanel } from './QuranPanel';
 import { AskPanel } from './AskPanel';
 import { HadithPanel } from './HadithPanel';
 import { BackupScreen } from './BackupScreen';
+import { ZakatScreen } from './ZakatScreen';
 import { SettingsPanel } from './SettingsPanel';
 import { KhatmaScreen, QuizScreen, SahabaScreen, SearchScreen } from './MorePanels';
 import { useFavorites } from './favorites';
@@ -1461,6 +1462,7 @@ export default function App() {
                 <Route path="/ask" element={<AskPanel fav={favorites} />} />
                 <Route path="/hadith" element={<HadithPanel fav={favorites} />} />
                 <Route path="/backup" element={<BackupScreen />} />
+                <Route path="/zakat" element={<ZakatScreen />} />
                 <Route path="/settings" element={<SettingsPanel
                     place={place}
                     cityId={cityId}
