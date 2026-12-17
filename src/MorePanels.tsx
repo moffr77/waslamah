@@ -1,7 +1,7 @@
 // الشاشات الجديدة: قصص الصحابة، متابعة الختمة، المسابقات، والبحث في القرآن والحديث.
 // كلها تعمل من غير إنترنت: النصوص والأسئلة مضمّنة في البناء.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useNavigate } from '@instinct/files';
 import { PAGE_COUNT, SURAHS, surahPage } from './quran';
 import { ayahText, loadHadith, surahName, type HadithBook } from './corpus';
@@ -133,6 +133,10 @@ export function KhatmaScreen() {
         started: '',
     });
     const [page, setPage] = useStored<number>('deen.quran.page.v1', 1);
+    // Two taps land before React re-renders, so writes read the newest store from
+    // here instead of the copy captured when the grid was drawn.
+    const khatmaRef = useRef(khatma);
+    khatmaRef.current = khatma;
     const navigate = useNavigate();
     const done = useMemo(() => new Set(khatma.pages), [khatma.pages]);
     const total = PAGE_COUNT;
@@ -147,24 +151,30 @@ export function KhatmaScreen() {
     const dayCount = khatma.day === today ? khatma.dayCount : 0;
 
     const save = (pages: number[], patch: Partial<Khatma> = {}) => {
-        const fresh = khatma.day === today ? khatma : { ...khatma, day: today, dayCount: 0 };
-        setKhatma({ ...fresh, pages, ...patch });
+        const live = khatmaRef.current;
+        const fresh = live.day === today ? live : { ...live, day: today, dayCount: 0 };
+        const next = { ...fresh, pages, ...patch };
+        khatmaRef.current = next;
+        setKhatma(next);
     };
 
     const toggle = (target: number) => {
-        const next = new Set(done);
+        const live = khatmaRef.current;
+        const liveDay = live.day === today ? live.dayCount : 0;
+        const next = new Set(live.pages);
         const adding = !next.has(target);
         if (adding) next.add(target);
         else next.delete(target);
         save([...next].sort((a, b) => a - b), {
             day: today,
-            dayCount: Math.max(0, dayCount + (adding ? 1 : -1)),
-            started: khatma.started || new Date().toISOString().slice(0, 10),
+            dayCount: Math.max(0, liveDay + (adding ? 1 : -1)),
+            started: live.started || new Date().toISOString().slice(0, 10),
         });
     };
 
     const nextPage = () => {
-        for (let index = 1; index <= total; index += 1) if (!done.has(index)) return index;
+        const live = new Set(khatmaRef.current.pages);
+        for (let index = 1; index <= total; index += 1) if (!live.has(index)) return index;
         return total;
     };
 
@@ -183,14 +193,17 @@ export function KhatmaScreen() {
                     <div className="khatma-facts">
                         <div>
                             <span className="kf-num">{digits(read)}</span>
-                            <span className="kf-lab">صفحة قريتها</span>
+                            <span className="kf-lab">صفحة قرأتها</span>
                         </div>
                         <div>
                             <span className="kf-num">{digits(remaining)}</span>
-                            <span className="kf-lab">صفحة باقية</span>
+                            <span className="kf-lab">صفحة متبقية</span>
                         </div>
                         <div>
-                            <span className="kf-num">{digits(dayCount)}</span>
+                            <span className="kf-num">
+                                {digits(dayCount)}
+                                <span className="kf-of"> من {digits(khatma.plan)}</span>
+                            </span>
                             <span className="kf-lab">ورد اليوم</span>
                         </div>
                     </div>
@@ -236,8 +249,18 @@ export function KhatmaScreen() {
                 </article>
 
                 <div className="khatma-actions">
-                    <button type="button" className="btn" onClick={() => toggle(nextPage())}>
-                        علّم الصفحة {digits(nextPage())}
+                    <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                            setPage(nextPage());
+                            navigate('/quran');
+                        }}
+                    >
+                        {read === 0 ? 'ابدأ القراءة من الصفحة ١' : `أكمل من الصفحة ${digits(nextPage())}`}
+                    </button>
+                    <button type="button" className="btn is-ghost" onClick={() => toggle(nextPage())}>
+                        علّم الصفحة {digits(nextPage())} كُمّلت
                     </button>
                     <button
                         type="button"
@@ -247,7 +270,7 @@ export function KhatmaScreen() {
                             navigate('/quran');
                         }}
                     >
-                        افتح المصحف عند صفحة {digits(page)}
+                        افتح عند آخر صفحة وقفت فيها ({digits(page)})
                     </button>
                     {read > 0 ? (
                         <button

@@ -73,9 +73,9 @@ const TARGETS = [33, 99, 100, 0];
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const SHORT_WEEKDAYS: Record<string, string> = {
     Sun: 'أحد',
-    Mon: 'اثن',
-    Tue: 'ثلاث',
-    Wed: 'أربع',
+    Mon: 'اثنين',
+    Tue: 'ثلاثاء',
+    Wed: 'أربعاء',
     Thu: 'خميس',
     Fri: 'جمعة',
     Sat: 'سبت',
@@ -1074,10 +1074,31 @@ function FastingPanel({ city, method, asrHanafi, rounding }: { city: City; metho
     const isRamadan = hijri.m === 9;
     const isWhiteDays = hijri.d >= 13 && hijri.d <= 15;
     const isMondayThursday = weekday === 'Mon' || weekday === 'Thu';
-    const status = isRamadan ? 'صيام رمضان' : isWhiteDays ? 'الأيام البيض' : isMondayThursday ? 'الاثنين والخميس' : 'مفيش صيام مؤكد';
+    const status = isRamadan ? 'صيام رمضان' : isWhiteDays ? 'الأيام البيض' : isMondayThursday ? 'الاثنين والخميس' : 'لا صيام مؤكد اليوم';
     const length = fajr && maghrib ? Math.round((maghrib.at.getTime() - fajr.at.getTime()) / 60000) : 0;
     const fajrClock = fajr ? clock12(fajr.at, city.tz) : null;
     const maghribClock = maghrib ? clock12(maghrib.at, city.tz) : null;
+
+    const [log, setLog] = useStored<Record<string, 'done' | 'skip'>>('deen.fasting.v1', {});
+    const logRef = useRef(log);
+    logRef.current = log;
+    const dayOf = (offset: number) => {
+        const at = new Date(now.getTime() - offset * 86400000);
+        return dayKey(localParts(at, city.tz));
+    };
+    const mark = (key: string) => {
+        const live = { ...logRef.current };
+        const state = live[key];
+        if (state === undefined) live[key] = 'done';
+        else if (state === 'done') live[key] = 'skip';
+        else delete live[key];
+        logRef.current = live;
+        setLog(live);
+    };
+    const last30 = Array.from({ length: 30 }, (_, index) => dayOf(29 - index));
+    const fasted = last30.filter((key) => log[key] === 'done').length;
+    const todayKeyStr = dayOf(0);
+    const todayState = log[todayKeyStr];
 
     return (
         <div className="screen">
@@ -1093,6 +1114,31 @@ function FastingPanel({ city, method, asrHanafi, rounding }: { city: City; metho
                         طول الصيام حوالي <bdi>{arDigits(Math.floor(length / 60))}</bdi> ساعة و<bdi>{arDigits(length % 60)}</bdi> دقيقة
                     </p>
                 </div>
+                <article className="frame src-card">
+                    <p className="src-note">صيامك في آخر ٣٠ يوم · {arDigits(fasted)} يوم</p>
+                    <div className="fast-strip">
+                        {last30.map((key) => {
+                            const state = log[key];
+                            return (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    className={`fast-cell${state === 'done' ? ' is-done' : ''}${state === 'skip' ? ' is-skip' : ''}${key === todayKeyStr ? ' is-today' : ''}`}
+                                    aria-label={`صيام يوم ${key}`}
+                                    onClick={() => mark(key)}
+                                />
+                            );
+                        })}
+                    </div>
+                    <button
+                        type="button"
+                        className={`btn${todayState === 'done' ? ' is-ghost' : ''}`}
+                        onClick={() => mark(todayKeyStr)}
+                    >
+                        {todayState === 'done' ? 'صمت اليوم · اضغط للتغيير' : todayState === 'skip' ? 'لم تصم اليوم · اضغط للتغيير' : 'سجّل صيام اليوم'}
+                    </button>
+                </article>
+
                 <p className="block-label">الصيام المسنون</p>
                 <ul className="plain-list">
                     <li>الاثنين والخميس من كل أسبوع.</li>
@@ -1101,8 +1147,8 @@ function FastingPanel({ city, method, asrHanafi, rounding }: { city: City; metho
                     <li>يوم عرفة لغير الحاج، ويوم عاشوراء ويوم قبله.</li>
                 </ul>
                 <p className="note">
-                    دي الأيام المشهورة في السنة، والتفاصيل والفروق بين المذاهب اسأل عنها شيخك. المواقيت هنا محسوبة فلكيًا على
-                    الجهاز.
+                    هذه هي الأيام المشهورة في السنة، والتفاصيل والفروق بين المذاهب يُسأل عنها أهل العلم. المواقيت هنا محسوبة
+                    فلكيًا على الجهاز.
                 </p>
             </section>
         </div>
