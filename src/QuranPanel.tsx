@@ -1,3 +1,4 @@
+import { shareCard } from './shareCard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { TextField } from '@instinct/files';
 import { useStored } from './storage';
@@ -546,6 +547,27 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                                 }}
                             >
                                 شارك الآية
+                            </button>
+                            <button
+                                type="button"
+                                className="btn is-ghost"
+                                onClick={async () => {
+                                    const surah = SURAHS.find((entry) => entry.n === open.surah);
+                                    if (!surah) return;
+                                    const outcome = await shareCard({
+                                        text: surah.ayahs[open.ayah - 1],
+                                        ref: `سورة ${surah.name} — آية ${arabicDigits(open.ayah)}`,
+                                    });
+                                    setAudioNote(
+                                        outcome === 'shared'
+                                            ? 'اتفتحت المشاركة بالكارت.'
+                                            : outcome === 'downloaded'
+                                              ? 'تم تنزيل كارت الآية.'
+                                              : 'تعذّر إنشاء الكارت.',
+                                    );
+                                }}
+                            >
+                                كارت الآية
                             </button>
                         </div>
                         <p className="note">

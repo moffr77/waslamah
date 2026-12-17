@@ -3,6 +3,39 @@
    the size people actually post (1080×1350), with the text wrapped by measuring
    the words, and the source line under it. */
 
+/* The part of a hadith people actually quote: the text after "صلى الله عليه
+   وسلم" up to the end. The chain of narrators stays on the screen, and the card
+   keeps the reference either way so nothing loses its source. */
+const HARAKAT = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
+
+export function matnOf(text: string): string {
+    const marker = 'صلى الله عليه وسلم';
+    // the source writes the blessing with its harakat, so compare without them
+    // and keep a map back to the original positions
+    let plain = '';
+    const where: number[] = [];
+    for (let index = 0; index < text.length; index += 1) {
+        if (!HARAKAT.test(text[index])) {
+            plain += text[index];
+            where.push(index);
+        }
+        HARAKAT.lastIndex = 0;
+    }
+    const at = plain.lastIndexOf(marker);
+    if (at > 0 && at < plain.length * 0.9) {
+        const cut = where[at + marker.length];
+        let rest = cut === undefined ? '' : text.slice(cut);
+        // drop the leftover "يقول:" / "قال:" and any quote marks around the text
+        for (let pass = 0; pass < 3; pass += 1) {
+            rest = rest.replace(/^[\s:،.»«"\n]+/, '');
+            rest = rest.replace(/^(يَقُولُ|يَقُولُ:|قَالَ|قَالَ:|قَالَتْ|أَنَّ|أَنَّهُ|أَنَّهَا|أَنَّ رَسُولَ)\s*:?\s*/, '');
+        }
+        rest = rest.replace(/[\s:،.»«"\n]+$/, '').trim();
+        if (rest.length > 40) return rest;
+    }
+    return text;
+}
+
 export type CardInput = {
     text: string;
     ref: string;
@@ -109,6 +142,8 @@ async function drawCard({ text, ref, kicker }: CardInput): Promise<Blob> {
 
 /** Share the card as a picture; falls back to downloading it. */
 export async function shareCard(input: CardInput): Promise<'shared' | 'downloaded' | 'failed'> {
+    // test hook: lets the checks compare the text on the card with the text on screen
+    (window as unknown as { __lastCard?: CardInput }).__lastCard = input;
     try {
         const blob = await drawCard(input);
         const file = new File([blob], 'waslamah-card.png', { type: 'image/png' });

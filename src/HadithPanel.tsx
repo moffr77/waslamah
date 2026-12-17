@@ -1,7 +1,7 @@
 import { ClampText } from './ClampText';
 import type { FavoritesApi } from './favorites';
 import { copyText } from './clipboard';
-import { shareCard } from './shareCard';
+import { matnOf, shareCard } from './shareCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TextField } from '@instinct/files';
 import { loadHadith, type HadithBook } from './corpus';
@@ -208,7 +208,7 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                     className="src-more"
                                     onClick={() => {
                                         void shareCard({
-                                            text: row.text,
+                                            text: matnOf(row.text),
                                             ref: `${row.book} — حديث ${arDigits(row.n)}`,
                                             kicker: row.chapter,
                                         }).then((outcome) =>
@@ -224,6 +224,29 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                 >
                                     كارت
                                 </button>
+                                {matnOf(row.text) !== row.text ? (
+                                    <button
+                                        type="button"
+                                        className="src-more"
+                                        onClick={() => {
+                                            void shareCard({
+                                                text: row.text,
+                                                ref: `${row.book} — حديث ${arDigits(row.n)}`,
+                                                kicker: row.chapter,
+                                            }).then((outcome) =>
+                                                setNote(
+                                                    outcome === 'shared'
+                                                        ? 'اتفتحت المشاركة بالكارت الكامل.'
+                                                        : outcome === 'downloaded'
+                                                          ? 'تم تنزيل كارت الحديث الكامل.'
+                                                          : 'تعذّر إنشاء الكارت.',
+                                                ),
+                                            );
+                                        }}
+                                    >
+                                        كارت كامل
+                                    </button>
+                                ) : null}
                                 <button
                                     type="button"
                                     className="src-more"
