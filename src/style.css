@@ -2004,6 +2004,15 @@ body {
     overflow: hidden;
 }
 
+/* A hadith whose matn boundary is not known shows its chain of narrators. It is
+   set quieter and smaller than a matn so the eye can tell the two apart without
+   reading: the words that matter are the Prophet's, not the narrators'. */
+.src-text.is-isnad {
+    font-size: 13.5px;
+    line-height: 1.95;
+    color: var(--ink-3);
+}
+
 .src-text.is-open {
     display: block;
     font-size: 16.5px;

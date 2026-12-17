@@ -3,6 +3,7 @@ import type { FavoritesApi } from './favorites';
 import { copyText } from './clipboard';
 import { shareCard } from './shareCard';
 import { matnText } from './matn';
+import { hadithPreview } from './preview';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TextField } from '@instinct/files';
 import { loadHadith, type HadithBook } from './corpus';
@@ -169,14 +170,16 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                 </p>
 
                 <div className="hadith-list">
-                    {rows.slice(0, shown).map((row) => (
+                    {rows.slice(0, shown).map((row) => {
+                        const preview = hadithPreview(row.text, row.matn);
+                        return (
                         <article key={row.id} id={`h-${row.id}`} className="hadith-card">
                             <div className="src-head">
                                 <span className="src-ref">
                                     {row.book} — حديث <bdi>{arDigits(row.n)}</bdi>
                                     {row.chapter ? <span className="src-chapter">{row.chapter}</span> : null}
                                 </span>
-                                {cut.has(row.id) || open === row.id || row.matn > 0 ? (
+                                {open === row.id || cut.has(row.id) || preview.text !== row.text ? (
                                     <button
                                         type="button"
                                         className="src-more is-action"
@@ -195,10 +198,10 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                 ) : null}
                             </div>
                             <ClampText
-                                text={open === row.id ? row.text : matnText(row.text, row.matn)}
+                                text={open === row.id ? row.text : preview.text}
                                 open={open === row.id}
                                 id={row.id}
-                                className="src-text"
+                                className={open === row.id || !preview.isnad ? 'src-text' : 'src-text is-isnad'}
                                 onOverflow={markCut}
                             />
                             {row.grade ? <p className="src-note">الدرجة كما في المصدر: {row.grade}</p> : null}
@@ -278,7 +281,8 @@ export function HadithPanel({ fav }: { fav: FavoritesApi }) {
                                 </button>
                             </div>
                         </article>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {rows.length > shown ? (

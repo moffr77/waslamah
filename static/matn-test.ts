@@ -15,7 +15,8 @@ import { HADITH_GZ } from '../src/data/hadith';
 import { MATN_OFFSETS, MATN_STATS } from '../src/data/matn';
 import { matnText } from '../src/matn';
 import { tidy } from '../src/tidy';
-import { CHAIN, matnBoundary } from '../src/matn-split';
+import { CHAIN, blessingPositions, matnBoundary } from '../src/matn-split';
+import { hadithPreview } from '../src/preview';
 
 const HARAKAT = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
 const MARKER = 'صلى الله عليه وسلم';
@@ -160,6 +161,34 @@ check(
 );
 const chainCase = `حدثنا قتيبة قال حدثنا الليث عن نافع عن ابن عمر رضي الله عنهما قال قال رسول الله صلى الله عليه وسلم ${longMatn} قال حدثنا بشر بن عمر`;
 check('متن فيه «حدثنا» بعد الحد → كارت كامل', matnBoundary(chainCase).offset === -1, matnBoundary(chainCase).reason);
+
+// the row preview: never starts mid-word, always contains the blessing when the
+// hadith has one, and is the whole text only when there is no blessing at all
+let midWord = 0;
+let lostBlessing = 0;
+let wrongIsnad = 0;
+let previewSamples: string[] = [];
+for (let index = 0; index < corpus.length; index += 1) {
+    const { text } = corpus[index];
+    const preview = hadithPreview(text, offsets[index]);
+    // the preview is the tail of the hadith: either character for character, or
+    // the matn, which drops the hadith's closing punctuation
+    const tail = text.replace(/[\s:،.»«"“”‘’\u200f\u200e]+$/, '').trim();
+    if (!text.endsWith(preview.text) && !tail.endsWith(preview.text)) midWord += 1;
+    const hasBlessing = blessingPositions(text).length > 0;
+    // when the boundary is not known the preview must still carry the blessing,
+    // because that is where the matn starts
+    if (hasBlessing && offsets[index] <= 0 && !plain(preview.text).includes(MARKER)) lostBlessing += 1;
+    if (!hasBlessing && (!preview.isnad || preview.text !== text)) wrongIsnad += 1;
+    if (preview.isnad !== !hasBlessing && offsets[index] <= 0) wrongIsnad += 1;
+    if (previewSamples.length < 3 && offsets[index] > 0 && text.length > 400) {
+        previewSamples.push(`${corpus[index].book} ${corpus[index].n}: ${preview.text.slice(0, 40)}`);
+    }
+}
+check('معاينة الصف دايمًا من نص الحديث نفسه', midWord === 0, `${midWord} مخالف`);
+check('المعاينة فيها «صلى الله عليه وسلم» لما الحديث فيه بركة', lostBlessing === 0, `${lostBlessing} مخالف`);
+check('الحديث اللي مفيش فيه بركة بيتعلّم كسند وبيتعرض كامل', wrongIsnad === 0, `${wrongIsnad} مخالف`);
+for (const sample of previewSamples) console.log(`     معاينة: ${sample}…`);
 
 console.log(failures === 0 ? 'PASS' : `FAIL ${failures}`);
 process.exit(failures === 0 ? 0 : 1);
