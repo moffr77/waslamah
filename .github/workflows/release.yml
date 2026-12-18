@@ -87,11 +87,18 @@ jobs:
           KEY_PASS: ${{ secrets.KEY_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          printf '%s' "$KEYSTORE_B64" | base64 -d > /tmp/release.p12
-          apksigner sign --ks /tmp/release.p12 --ks-pass env:KS_PASS \
+          # المفتاح بيتفك في $RUNNER_TEMP بس، ومش بيتحط في أي artifact
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          chmod 600 "$RUNNER_TEMP/release.p12"
+          apksigner sign --ks "$RUNNER_TEMP/release.p12" --ks-pass env:KS_PASS \
             --key-pass env:KEY_PASS --ks-key-alias "$KEY_ALIAS" \
             --out "Waslamah-${{ github.ref_name }}.apk" /tmp/aligned.apk
-          rm -f /tmp/release.p12
+
+      - name: Shred the decoded keystore (always, even on failure)
+        if: always()
+        run: |
+          shred -u "$RUNNER_TEMP/release.p12" 2>/dev/null || rm -f "$RUNNER_TEMP/release.p12"
+          ls "$RUNNER_TEMP" || true
 
       - name: Verify before uploading
         run: |
