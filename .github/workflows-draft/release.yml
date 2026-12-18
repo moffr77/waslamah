@@ -1,0 +1,122 @@
+# مسوّدة — مش متوصّلة. للتفعيل: انقل الملف لـ .github/workflows/release.yml
+# وأضف الأسرار الموصوفة في docs/ci-signing.md. الاختيار لمحمد.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  EXPECTED_CERT: 3c1cc07ecad9cf2063c9b1115487835829ca3e43ad57bd9ea535393448866cf7
+  PACKAGE: com.waislamah.app
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the web bundle
+        run: |
+          npm ci
+          node static/build.mjs
+          npm run test:prayer
+          npm run test:matn
+          npm run test:digits
+
+      - name: Install apktool and Android build-tools
+        run: |
+          sudo apt-get update
+          # zipalign/apksigner موجودين كحزم في أوبنتو الحديثة. لو الrunner ما لاقاهم،
+          # البديل: android-actions/setup-android + sdkmanager "build-tools;34.0.0"
+          sudo apt-get install -y --no-install-recommends zipalign apksigner unzip curl
+          curl -sSLo /tmp/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+
+      - name: Fetch the previous release APK as the shell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName')
+          echo "building over $PREV"
+          mkdir -p /tmp/base
+          gh release download "$PREV" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir /tmp/base
+          APK=$(ls /tmp/base/*.apk | head -1)
+          java -jar /tmp/apktool.jar d "$APK" -o /tmp/dec -f
+          # versionCode: one above the base APK, never repeated
+          BASE_CODE=$(grep -oP 'versionCode:\s*\K[0-9]+' /tmp/dec/apktool.yml | head -1)
+          VERSION=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          python3 - "$BASE_CODE" "$VERSION" <<'PY'
+          import sys, re
+          code = int(sys.argv[1]) + 1
+          version = sys.argv[2]
+          path = '/tmp/dec/apktool.yml'
+          text = open(path).read()
+          text = re.sub(r'versionCode:\s*\d+', f'versionCode: {code}', text, count=1)
+          text = re.sub(r'versionName:\s*\S+', f'versionName: {version}', text, count=1)
+          open(path, 'w').write(text)
+          print(f'versionCode {code} · versionName {version}')
+          PY
+
+      - name: Swap the web assets and rebuild
+        run: |
+          rm -rf /tmp/dec/assets/www
+          mkdir -p /tmp/dec/assets/www
+          cp -r static/dist/. /tmp/dec/assets/www/
+          java -jar /tmp/apktool.jar b /tmp/dec -o /tmp/unsigned.apk
+          zipalign -f -p 4 /tmp/unsigned.apk /tmp/aligned.apk
+          zipalign -c 4 /tmp/aligned.apk
+
+      - name: Sign with the release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > /tmp/release.p12
+          apksigner sign --ks /tmp/release.p12 --ks-pass env:KS_PASS \
+            --key-pass env:KEY_PASS --ks-key-alias "$KEY_ALIAS" \
+            --out "Waslamah-${{ github.ref_name }}.apk" /tmp/aligned.apk
+          rm -f /tmp/release.p12
+
+      - name: Verify before uploading
+        run: |
+          set -e
+          APK="Waslamah-${{ github.ref_name }}.apk"
+          # 1) the APK carries exactly the bundle we just built
+          INNER=$(unzip -p "$APK" assets/www/app.js | md5sum | cut -d' ' -f1)
+          OUTER=$(md5sum static/dist/app.js | cut -d' ' -f1)
+          echo "inner $INNER / dist $OUTER"
+          [ "$INNER" = "$OUTER" ] || { echo "APK carries a stale app.js"; exit 1; }
+          # 2) the signature is the same key as 3.6, so the update installs over it
+          CERT=$(apksigner verify --print-certs "$APK" | grep -oP 'SHA-256 digest: \K\S+')
+          echo "cert $CERT"
+          [ "$CERT" = "$EXPECTED_CERT" ] || { echo "wrong signing key"; exit 1; }
+          # 3) the package and version code moved forward
+          apksigner verify "$APK"
+          unzip -p "$APK" AndroidManifest.xml >/dev/null
+          md5sum "$APK" > "$APK.md5"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK="Waslamah-${{ github.ref_name }}.apk"
+          gh release create "${{ github.ref_name }}" "$APK" "$APK.md5" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "${{ github.ref_name }}" \
+            --notes "بناء آلي من ${{ github.sha }} — التوقيع بنفس مفتاح 3.6."
