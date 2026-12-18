@@ -1,0 +1,27 @@
+version: 2.9.3
+apkFileName: Waslamah-v3.11.apk
+isFrameworkApk: false
+usesFramework:
+  ids:
+  - 1
+  tag: null
+sdkInfo:
+  minSdkVersion: 23
+  targetSdkVersion: 34
+packageInfo:
+  forcedPackageId: 127
+  renameManifestPackage: null
+versionInfo:
+  versionCode: 28
+  versionName: 3.11
+resourcesAreCompressed: false
+sharedLibrary: false
+sparseResources: false
+doNotCompress:
+- resources.arsc
+- png
+- mp3
+- assets/www/fonts/cairo-latin.woff2
+- assets/www/fonts/cairo-arabic.woff2
+- assets/www/fonts/uthmanic-hafs.woff2
+- assets/www/fonts/amiri-quran.woff2

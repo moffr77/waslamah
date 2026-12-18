@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <public type="color" name="boot_bg" id="0x7f010000" />
+    <public type="color" name="icon_bg" id="0x7f010001" />
+    <public type="drawable" name="ic_launcher_bg" id="0x7f020000" />
+    <public type="drawable" name="splash_bg" id="0x7f020002" />
+    <public type="drawable" name="widget_bg" id="0x7f020004" />
+    <public type="drawable" name="ic_stat_prayer" id="0x7f020001" />
+    <public type="drawable" name="splash_mark" id="0x7f020003" />
+    <public type="mipmap" name="ic_launcher" id="0x7f030000" />
+    <public type="mipmap" name="ic_launcher_fg" id="0x7f030001" />
+    <public type="raw" name="adhan" id="0x7f040000" />
+    <public type="string" name="app_name" id="0x7f050000" />
+    <public type="style" name="AppTheme" id="0x7f060000" />
+    <public type="id" name="widget_prayer_name" id="0x7f070000" />
+    <public type="id" name="widget_prayer_root" id="0x7f070001" />
+    <public type="id" name="widget_prayer_time" id="0x7f070002" />
+    <public type="id" name="widget_prayer_title" id="0x7f070003" />
+    <public type="layout" name="widget_prayer" id="0x7f080000" />
+    <public type="xml" name="widget_info" id="0x7f090000" />
+</resources>

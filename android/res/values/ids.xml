@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="widget_prayer_name" />
+    <item type="id" name="widget_prayer_root" />
+    <item type="id" name="widget_prayer_time" />
+    <item type="id" name="widget_prayer_title" />
+</resources>

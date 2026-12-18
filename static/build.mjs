@@ -16,8 +16,10 @@ const root = path.resolve(here, '..');
 // One place decides the version the app shows: package.json. The release notes
 // and the APK's versionName follow the same number, so "حول التطبيق" cannot go
 // stale behind the build again.
-const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-const [major, minor] = String(pkg.version ?? '0.0').split('.');
+// One place the number lives: VERSION at the repo root. package.json and the
+// APK's versionName follow it, so the screen cannot go stale behind the build.
+const version = readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
+const [major, minor] = version.split('.');
 // Latin digits, like every number in the interface: the Arabic-Indic zero is a dot
 const appVersion = `${major}.${minor}`;
 const out = path.join(here, 'dist');
