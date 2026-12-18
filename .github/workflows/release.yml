@@ -1,14 +1,25 @@
-# التوقيع والنشر من الـCI. مش بيشتغل غير على دفع tag (v*) أو تشغيل يدوي.
-# الأسرار الأربعة مطلوبة الأول — docs/ci-signing.md.
+# التوقيع والنشر من الـCI، من الريبو نفسه.
+# الشل الأندرويدي (المانيفست + res + smali، وفيهم AdhanService و PlaybackService)
+# بقى في android/ جوه الريبو — البناء مبقاش بينزّل APK النسخة اللي قبلها ويحط فوقه.
+# الأسرار: KEYSTORE_B64 / KS_PASS / KEY_PASS / KEY_ALIAS (docs/publishing.md).
 name: release
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the built APK on the release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   EXPECTED_CERT: 3c1cc07ecad9cf2063c9b1115487835829ca3e43ad57bd9ea535393448866cf7
@@ -30,7 +41,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build the web bundle
+      - name: Build the web bundle and run the tests
         run: |
           npm ci
           node static/build.mjs
@@ -38,92 +49,125 @@ jobs:
           npm run test:matn
           npm run test:digits
 
-      - name: Install apktool and Android build-tools
+      - name: Install apktool and the Android tools
         run: |
           sudo apt-get update
-          # zipalign/apksigner موجودين كحزم في أوبنتو الحديثة. لو الrunner ما لاقاهم،
-          # البديل: android-actions/setup-android + sdkmanager "build-tools;34.0.0"
           sudo apt-get install -y --no-install-recommends zipalign apksigner unzip curl
-          curl -sSLo /tmp/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          curl -sSLo /tmp/apktool.jar https://github.com/iBotPeaches/apktool/releases/download/v2.9.3/apktool_2.9.3.jar
 
-      - name: Fetch the previous release APK as the shell
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: The version the shell will carry comes from VERSION
         run: |
-          PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName')
-          echo "building over $PREV"
-          mkdir -p /tmp/base
-          gh release download "$PREV" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir /tmp/base
-          APK=$(ls /tmp/base/*.apk | head -1)
-          java -jar /tmp/apktool.jar d "$APK" -o /tmp/dec -f
-          # versionCode: one above the base APK, never repeated
-          BASE_CODE=$(grep -oP 'versionCode:\s*\K[0-9]+' /tmp/dec/apktool.yml | head -1)
-          VERSION=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
-          python3 - "$BASE_CODE" "$VERSION" <<'PY'
-          import sys, re
-          code = int(sys.argv[1]) + 1
-          version = sys.argv[2]
-          path = '/tmp/dec/apktool.yml'
-          text = open(path).read()
-          text = re.sub(r'versionCode:\s*\d+', f'versionCode: {code}', text, count=1)
-          text = re.sub(r'versionName:\s*\S+', f'versionName: {version}', text, count=1)
-          open(path, 'w').write(text)
-          print(f'versionCode {code} · versionName {version}')
+          set -euo pipefail
+          V=$(tr -d ' \n\r\t' < VERSION)
+          CODE=$(printf '%s' "$V" | awk -F. '{printf "%d", ($1*10000)+($2*100)+($3+0)}')
+          python3 - "$V" "$CODE" <<'PY'
+          import re, sys
+          v, code = sys.argv[1], sys.argv[2]
+          p = 'android/apktool.yml'
+          s = open(p).read()
+          s, n1 = re.subn(r'versionCode:\s*\d+', 'versionCode: %s' % code, s, count=1)
+          s, n2 = re.subn(r'versionName:\s*\S+', 'versionName: %s' % v, s, count=1)
+          if n1 != 1 or n2 != 1:
+              sys.exit('android/apktool.yml: expected one versionCode and one versionName')
+          open(p, 'w').write(s)
+          print('shell version %s (%s)' % (v, code))
           PY
 
-      - name: Swap the web assets and rebuild
+      - name: Swap the web assets into the shell and rebuild
         run: |
-          rm -rf /tmp/dec/assets/www
-          mkdir -p /tmp/dec/assets/www
-          cp -r static/dist/. /tmp/dec/assets/www/
-          java -jar /tmp/apktool.jar b /tmp/dec -o /tmp/unsigned.apk
+          set -euo pipefail
+          rm -rf android/assets/www
+          mkdir -p android/assets/www
+          cp -r static/dist/. android/assets/www/
+          test -f android/assets/www/app.js
+          java -jar /tmp/apktool.jar b android -o /tmp/unsigned.apk
           zipalign -f -p 4 /tmp/unsigned.apk /tmp/aligned.apk
           zipalign -c 4 /tmp/aligned.apk
 
-      - name: Sign with the release keystore
+      - name: Sign, or ship the same APK unsigned
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.KS_PASS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          # المفتاح بيتفك في $RUNNER_TEMP بس، ومش بيتحط في أي artifact
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
-          chmod 600 "$RUNNER_TEMP/release.p12"
-          apksigner sign --ks "$RUNNER_TEMP/release.p12" --ks-pass env:KS_PASS \
-            --key-pass env:KEY_PASS --ks-key-alias "$KEY_ALIAS" \
-            --out "Waslamah-${{ github.ref_name }}.apk" /tmp/aligned.apk
+          set -euo pipefail
+          mkdir -p dist
+          V=$(tr -d ' \n\r\t' < VERSION)
+          APK="dist/Waslamah-$V.apk"
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            chmod 600 "$RUNNER_TEMP/release.p12"
+            apksigner sign --ks "$RUNNER_TEMP/release.p12" --ks-pass env:KS_PASS \
+              --key-pass env:KEY_PASS --ks-key-alias "$KEY_ALIAS" --out "$APK" /tmp/aligned.apk
+            shred -u "$RUNNER_TEMP/release.p12" 2>/dev/null || rm -f "$RUNNER_TEMP/release.p12"
+          else
+            echo "no keystore in CI: the same APK, unsigned"
+            cp /tmp/aligned.apk "$APK"
+          fi
+          sha256sum "$APK" | tee dist/SHA256SUMS
 
-      - name: Shred the decoded keystore (always, even on failure)
-        if: always()
+      - name: Verify before anything is published
         run: |
-          shred -u "$RUNNER_TEMP/release.p12" 2>/dev/null || rm -f "$RUNNER_TEMP/release.p12"
-          ls "$RUNNER_TEMP" || true
-
-      - name: Verify before uploading
-        run: |
-          set -e
-          APK="Waslamah-${{ github.ref_name }}.apk"
-          # 1) the APK carries exactly the bundle we just built
+          set -euo pipefail
+          V=$(tr -d ' \n\r\t' < VERSION)
+          APK="dist/Waslamah-$V.apk"
+          # the APK carries exactly the bundle that was just built
           INNER=$(unzip -p "$APK" assets/www/app.js | md5sum | cut -d' ' -f1)
           OUTER=$(md5sum static/dist/app.js | cut -d' ' -f1)
           echo "inner $INNER / dist $OUTER"
-          [ "$INNER" = "$OUTER" ] || { echo "APK carries a stale app.js"; exit 1; }
-          # 2) the signature is the same key as 3.6, so the update installs over it
-          CERT=$(apksigner verify --print-certs "$APK" | grep -oP 'SHA-256 digest: \K\S+')
-          echo "cert $CERT"
-          [ "$CERT" = "$EXPECTED_CERT" ] || { echo "wrong signing key"; exit 1; }
-          # 3) the package and version code moved forward
-          apksigner verify "$APK"
-          unzip -p "$APK" AndroidManifest.xml >/dev/null
-          md5sum "$APK" > "$APK.md5"
+          [ "$INNER" = "$OUTER" ] || { echo "the APK carries a stale app.js"; exit 1; }
+          if unzip -l "$APK" | grep -qE 'META-INF/.*\.(RSA|EC|DSA)'; then
+            CERT=$(apksigner verify --print-certs "$APK" | grep -oP 'SHA-256 digest: \K\S+')
+            echo "cert $CERT"
+            [ "$CERT" = "$EXPECTED_CERT" ] || { echo "wrong signing key"; exit 1; }
+          else
+            echo "unsigned build: no certificate to check"
+          fi
 
-      - name: Publish the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Guard — VERSION, APK and tag must agree
         run: |
-          APK="Waslamah-${{ github.ref_name }}.apk"
-          gh release create "${{ github.ref_name }}" "$APK" "$APK.md5" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "${{ github.ref_name }}" \
-            --notes "بناء آلي من ${{ github.sha }} — التوقيع بنفس مفتاح 3.6."
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then bash tools/check-version.sh "${GITHUB_REF_NAME}"; else bash tools/check-version.sh; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifact
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: artifact
+          path: dist
+
+      - name: Guard again, on the APK that will be published
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then bash tools/check-version.sh "${GITHUB_REF_NAME}"; else bash tools/check-version.sh; fi
+
+      - name: Publish the APK on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then TAG="${GITHUB_REF_NAME}"; else TAG="v$(tr -d ' \n\r\t' < VERSION)"; fi
+          APK=$(ls dist/*.apk)
+          sha256sum "$APK"
+          if ! unzip -l "$APK" | grep -qE 'META-INF/.*\.(RSA|EC|DSA)'; then
+            echo "::error::the built APK is unsigned (no signing key in CI) — refusing to publish it over the signed release APK"
+            exit 1
+          fi
+          md5sum "$APK" > "$APK.md5"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$APK.md5" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$APK" "$APK.md5" --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" --notes "بناء آلي من ${{ github.sha }} — من الشل اللي في android/ ومن static/dist، من غير أي APK سابق."
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'
