@@ -8,6 +8,7 @@
   "scripts": {
     "test:prayer": "esbuild static/prayer-test.ts --bundle --platform=node --format=esm --outfile=/tmp/prayer-test.mjs --log-level=error && TZ=Africa/Cairo node /tmp/prayer-test.mjs",
     "test:matn": "npx esbuild static/matn-test.ts --bundle --platform=node --format=esm --outfile=/tmp/matn-test.mjs --log-level=error && node /tmp/matn-test.mjs",
-    "test:card": "esbuild static/card-test.ts --bundle --platform=node --format=esm --outfile=/tmp/card-test.mjs --log-level=error && node /tmp/card-test.mjs"
+    "test:card": "esbuild static/card-test.ts --bundle --platform=node --format=esm --outfile=/tmp/card-test.mjs --log-level=error && node /tmp/card-test.mjs",
+    "test:digits": "esbuild static/digits-test.ts --bundle --platform=node --format=esm --outfile=/tmp/digits-test.mjs --log-level=error && node /tmp/digits-test.mjs"
   }
 }

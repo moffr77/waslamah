@@ -56,7 +56,10 @@ const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const ar = (value: number) =>
     String(value)
         .split('')
-        .map((digit) => AR[Number(digit)] ?? digit)
+        .map((digit) => {
+            const index = AR.indexOf(digit);
+            return index >= 0 ? String(index) : digit;
+        })
         .join('');
 
 export function hijriLabel(date: HijriDate): string {

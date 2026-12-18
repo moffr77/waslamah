@@ -20,7 +20,10 @@ import { DUA_REFS } from './DuasScreen';
 const digits = (value: number) =>
     String(value)
         .split('')
-        .map((digit) => AR[Number(digit)] ?? digit)
+        .map((digit) => {
+            const index = AR.indexOf(digit);
+            return index >= 0 ? String(index) : digit;
+        })
         .join('');
 
 /* ------------------------------------------------------------------ splash */
@@ -628,7 +631,7 @@ export function AboutScreen() {
                     <a className="src-link" href="https://github.com/AhmedBaset/hadith-json/blob/main/db/by_book/other_books/riyad_assalihin.json" target="_blank" rel="noreferrer">مصدر رياض الصالحين</a>
                     <p className="src-text is-open">
                         القرآن: نص تنزيل العثماني (مصحف المدينة) بخط عثماني من api.alquran.cloud، مع أرقام صفحات
-                        المصحف (٦٠٤ صفحة). التفسير: «تفسير الميسر» لمجمع الملك فهد لطباعة المصحف الشريف، من طبعة
+                        المصحف (604 صفحة). التفسير: «تفسير الميسر» لمجمع الملك فهد لطباعة المصحف الشريف، من طبعة
                         ar.muyassar في نفس المصدر. الحديث: صحيح البخاري وصحيح مسلم ورياض الصالحين من
                         AhmedBaset/hadith-json، والأربعون النووية من fawazahmed0/hadith-api، بأرقام الكتب وأبوابها
                         العربية كما في المصدر. الصحيحان صحيحان بشرط مؤلفيهما، وفي الأربعين النووية ورياض الصالحين

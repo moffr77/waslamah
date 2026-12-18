@@ -14,7 +14,10 @@ const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const digits = (value: number) =>
     String(value)
         .split('')
-        .map((digit) => AR[Number(digit)] ?? digit)
+        .map((digit) => {
+            const index = AR.indexOf(digit);
+            return index >= 0 ? String(index) : digit;
+        })
         .join('');
 
 /* ------------------------------------------------------------ قصص الصحابة */
@@ -257,7 +260,7 @@ export function KhatmaScreen() {
                             navigate('/quran');
                         }}
                     >
-                        {read === 0 ? 'ابدأ القراءة من الصفحة ١' : `أكمل من الصفحة ${digits(nextPage())}`}
+                        {read === 0 ? 'ابدأ القراءة من الصفحة 1' : `أكمل من الصفحة ${digits(nextPage())}`}
                     </button>
                     <button type="button" className="btn is-ghost" onClick={() => toggle(nextPage())}>
                         علّم الصفحة {digits(nextPage())} كُمّلت
@@ -330,7 +333,7 @@ export function QuizScreen() {
                             <p className="src-text is-open">
                                 {digits(QUESTIONS.length)} سؤال في القرآن والسيرة والفقه، من ثوابت الدين، وكل إجابة معاها مصدرها.
                             </p>
-                            <p className="src-note">أعلى نتيجة: {digits(best)} من ١٠</p>
+                            <p className="src-note">أعلى نتيجة: {digits(best)} من 10</p>
                         </article>
                         <button type="button" className="btn" onClick={start}>
                             ابدأ المسابقة

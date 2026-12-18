@@ -33,9 +33,9 @@ const SOUNDS: { id: SoundId; label: string; short: string; hint: string }[] = [
 
 const PREALERTS: { value: number; label: string; hint: string }[] = [
     { value: 0, label: 'مقفول', hint: 'مفيش تنبيه قبل الأذان' },
-    { value: 5, label: '٥ دقايق', hint: 'تنبيه هادي قبل الصلاة بخمس دقايق' },
-    { value: 10, label: '١٠ دقايق', hint: 'تنبيه هادي قبل الصلاة بعشر دقايق' },
-    { value: 15, label: '١٥ دقيقة', hint: 'تنبيه هادي قبل الصلاة بربع ساعة' },
+    { value: 5, label: '5 دقايق', hint: 'تنبيه هادي قبل الصلاة بخمس دقايق' },
+    { value: 10, label: '10 دقايق', hint: 'تنبيه هادي قبل الصلاة بعشر دقايق' },
+    { value: 15, label: '15 دقيقة', hint: 'تنبيه هادي قبل الصلاة بربع ساعة' },
 ];
 
 const ADHAN_SAMPLE = './adhan.mp3';
@@ -259,7 +259,7 @@ export function SettingsPanel({
     const clockOf = (at?: number) => {
         if (!at) return '';
         try {
-            return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(new Date(at));
+            return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(new Date(at));
         } catch {
             return '';
         }
@@ -545,7 +545,7 @@ export function SettingsPanel({
                     المصادر. بتشتغل من غير حساب، والمواقيت والقبلة والتاريخ الهجري والبحث كله بيتحسب على الجهاز.
                 </p>
                 <p className="set-note">
-                    المواقيت بطريقة الهيئة المصرية العامة للمسح (الفجر ١٩٫٥°، العشاء ١٧٫٥°). الأذكار من «حصن المسلم»
+                    المواقيت بطريقة الهيئة المصرية العامة للمسح (الفجر 19.5°، العشاء 17.5°). الأذكار من «حصن المسلم»
                     (hisnmuslim.com). نص القرآن من مصحف المدينة بخط عثماني مع أرقام صفحات المصحف (api.alquran.cloud). التلاوة
                     سورة كاملة بصوت مشاري راشد العفاسي (mp3quran.net). التفسير من «تفسير الميسر» لمجمع الملك فهد. الأحاديث من
                     صحيح البخاري وصحيح مسلم ورياض الصالحين من hadith-json والأربعين النووية من hadith-api، بأرقام الكتب والأبواب العربية كما في المصدر (الصحيحان صحيحان بشرط مؤلفيهما، والتخريج في النووية ورياض الصالحين مذكور داخل النص). التاريخ الهجري من تقويم أم القرى.
@@ -626,7 +626,7 @@ export function SettingsPanel({
                             <div className="opt-list">
                                 {[
                                     { id: 'standard' as const, label: 'الجمهور', hint: 'الظل مثل الشيء · زي الهيئة المصرية' },
-                                    { id: 'hanafi' as const, label: 'الحنفي', hint: 'الظل ضعف الشيء · العصر متأخر حوالي ٤٠ دقيقة' },
+                                    { id: 'hanafi' as const, label: 'الحنفي', hint: 'الظل ضعف الشيء · العصر متأخر حوالي 40 دقيقة' },
                                 ].map((entry) => (
                                     <button
                                         key={entry.id}

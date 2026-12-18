@@ -161,11 +161,15 @@ export function formatClock(at: Date, timeZone: string): string {
 
 const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
-/** Arabic-Indic digits, so every number in the UI reads the same whatever font the phone picks. */
+/** Latin digits everywhere: the Arabic-Indic zero is a dot and «١٠٠» reads as «١٠».
+    Any Arabic-Indic digit that slips in is converted, so callers can stay as they are. */
 export function arDigits(value: string | number): string {
     return String(value)
         .split('')
-        .map((char) => AR_DIGITS[Number(char)] ?? char)
+        .map((char) => {
+            const index = AR_DIGITS.indexOf(char);
+            return index >= 0 ? String(index) : char;
+        })
         .join('');
 }
 

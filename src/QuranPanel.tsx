@@ -29,11 +29,15 @@ import { tafsirAt } from './corpus';
 import { CloseIcon, PlayIcon } from './icons';
 
 const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+/* أرقام لاتينية في كل الواجهة — الصفر الهندي بيتقري نقطة */
 
 function arabicDigits(value: number): string {
     return String(value)
         .split('')
-        .map((digit) => AR_DIGITS[Number(digit)] ?? digit)
+        .map((digit) => {
+            const index = AR_DIGITS.indexOf(digit);
+            return index >= 0 ? String(index) : digit;
+        })
         .join('');
 }
 
@@ -316,10 +320,10 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                         </div>
                         <div className="more-list">
                             <button type="button" className="more-row" onClick={() => { setMore(false); setIndex(true); }}>
-                                <span className="more-text"><span className="more-title">الانتقال إلى سورة</span><span className="more-sub">فهرس السور الـ ١١٤</span></span>
+                                <span className="more-text"><span className="more-title">الانتقال إلى سورة</span><span className="more-sub">فهرس السور الـ 114</span></span>
                             </button>
                             <button type="button" className="more-row" onClick={() => { setMore(false); setJuzOpen(true); }}>
-                                <span className="more-text"><span className="more-title">الانتقال إلى جزء</span><span className="more-sub">الأجزاء الـ ٣٠</span></span>
+                                <span className="more-text"><span className="more-title">الانتقال إلى جزء</span><span className="more-sub">الأجزاء الـ 30</span></span>
                             </button>
                             <button type="button" className="more-row" onClick={() => { setMore(false); setMarksOpen(true); }}>
                                 <span className="more-text">
@@ -428,7 +432,7 @@ export function QuranPanel({ fav }: {fav: FavoritesApi}) {
                 <div className="sheet-layer" role="dialog" aria-label="فهرس الأجزاء">
                     <div className="sheet-card">
                         <div className="sheet-head">
-                            <span className="sheet-title">الأجزاء الـ ٣٠</span>
+                            <span className="sheet-title">الأجزاء الـ 30</span>
                             <button type="button" className="round-btn dark" onClick={() => setJuzOpen(false)} aria-label="إغلاق">
                                 <CloseIcon size={18} />
                             </button>

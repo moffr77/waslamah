@@ -18,8 +18,8 @@ const root = path.resolve(here, '..');
 // stale behind the build again.
 const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 const [major, minor] = String(pkg.version ?? '0.0').split('.');
-const arabic = (text) => text.replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
-const appVersion = arabic(`${major}.${minor}`).replace('.', '٫');
+// Latin digits, like every number in the interface: the Arabic-Indic zero is a dot
+const appVersion = `${major}.${minor}`;
 const out = path.join(here, 'dist');
 mkdirSync(out, { recursive: true });
 

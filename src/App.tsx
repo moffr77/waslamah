@@ -553,7 +553,7 @@ function QiblaPanel({ city }: { city: City }) {
                 {state === 'on' && (weak || accuracy === null) ? (
                     <p className="qibla-hint">
                         {weak ? 'دقة البوصلة ضعيفة. ' : ''}
-                        حرّك الموبايل على شكل رقم ٨ كام مرة بعيد عن أي حديد أو مغناطيس، وبعدها استنى ثانية — كده البوصلة بتتعاير.
+                        حرّك الموبايل على شكل رقم 8 كام مرة بعيد عن أي حديد أو مغناطيس، وبعدها استنى ثانية — كده البوصلة بتتعاير.
                     </p>
                 ) : null}
 
@@ -1119,7 +1119,7 @@ function FastingPanel({ city, method, asrHanafi, rounding }: { city: City; metho
                     </p>
                 </div>
                 <article className="frame src-card">
-                    <p className="src-note">صيامك في آخر ٣٠ يوم · {arDigits(fasted)} يوم</p>
+                    <p className="src-note">صيامك في آخر 30 يوم · {arDigits(fasted)} يوم</p>
                     <div className="fast-strip">
                         {last30.map((key) => {
                             const state = log[key];

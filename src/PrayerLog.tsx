@@ -55,14 +55,14 @@ export function PrayerLog({ city }: { city: City }) {
             const id = dayKeyOf(date, city.tz);
             const entry = store[id] ?? {};
             const count = KEYS.filter((prayer) => entry[prayer] === 'done' || entry[prayer] === 'late').length;
-            const weekday = new Intl.DateTimeFormat('ar-EG', { timeZone: city.tz, weekday: 'short' }).format(date);
+            const weekday = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: city.tz, weekday: 'short' }).format(date);
             days.push({ key: id, count, label: weekday });
         }
         return days;
     }, [store, city.tz, now]);
 
     const total = week.reduce((sum, entry) => sum + entry.count, 0);
-    const todayLabel = offset === 0 ? 'اليوم' : new Intl.DateTimeFormat('ar-EG', { timeZone: city.tz, weekday: 'long', day: 'numeric', month: 'long' }).format(at);
+    const todayLabel = offset === 0 ? 'اليوم' : new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: city.tz, weekday: 'long', day: 'numeric', month: 'long' }).format(at);
 
     return (
         <div className="screen log-screen">
@@ -132,10 +132,10 @@ export function PrayerLog({ city }: { city: City }) {
                 </ul>
 
                 <div className="log-week">
-                    <p className="block-label">آخر ٧ أيام · <bdi>{arDigits(total)}</bdi> من <bdi>{arDigits(35)}</bdi></p>
+                    <p className="block-label">آخر 7 أيام · <bdi>{arDigits(total)}</bdi> من <bdi>{arDigits(35)}</bdi></p>
                     <div className="log-bars">
                         {week.map((entry) => (
-                            <span key={entry.key} className="log-col" title={`${entry.label}: ${entry.count} من ٥`}>
+                            <span key={entry.key} className="log-col" title={`${entry.label}: ${entry.count} من 5`}>
                                 <span className={`log-bar${entry.count === 0 ? ' is-empty' : ''}`}>
                                     <span className="log-bar-fill" style={{ height: `${(entry.count / 5) * 100}%` }} />
                                     <span className="log-bar-count">{entry.count > 0 ? arDigits(entry.count) : ''}</span>

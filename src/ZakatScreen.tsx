@@ -15,11 +15,12 @@ const SILVER_NISAB = 595;
 const RATE = 0.025;
 
 /* الأرقام في الواجهة هندية، والمستخدم ممكن يكتب لاتيني — بنحوّل وقت الكتابة */
-const toArabic = (text: string): string => text.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+/* أرقام لاتينية زي باقي الواجهة */
+const toArabic = (text: string): string => text;
 
 const money = (value: number): string =>
     arDigits(
-        value.toLocaleString('en-EG', { maximumFractionDigits: 2, minimumFractionDigits: 0 }).replace(/,/g, '٬'),
+        value.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 0 }),
     );
 
 export function ZakatScreen() {
@@ -126,7 +127,7 @@ export function ZakatScreen() {
                             className="zakat-input"
                             dir="rtl"
                             value={saved.priceDate}
-                            placeholder="مثال: ١٧ ديسمبر ٢٠٢٦"
+                            placeholder="مثال: 17 ديسمبر 2026"
                             onChange={(event) => setSaved({ ...saved, priceDate: toArabic(event.target.value) })}
                         />
                     </label>
@@ -152,7 +153,7 @@ export function ZakatScreen() {
                             <p className="src-text is-open">المال الزكوي: <b>{money(result.wealth)} جنيه</b></p>
                             <p className="src-text is-open">
                                 {result.due > 0
-                                    ? <>الزكاة الواجبة (٢٫٥٪): <b>{money(result.due)} جنيه</b></>
+                                    ? <>الزكاة الواجبة (2.5%): <b>{money(result.due)} جنيه</b></>
                                     : <>المال أقل من النصاب، فمفيش زكاة. الفرق للنصاب: <b>{money(Math.max(0, result.nisab - result.wealth))} جنيه</b></>}
                             </p>
                         </>
@@ -161,7 +162,7 @@ export function ZakatScreen() {
                     )}
                     <p className="src-note">
                         الحساب ده على أساس {saved.basis === 'gold' ? `نصاب الذهب (${arDigits(GOLD_NISAB)} جم)` : `نصاب الفضة (${arDigits(SILVER_NISAB)} جم)`}،
-                        والنسبة ٢٫٥٪ بعد مرور الحول. تفاصيل الحول والديون وأحكام الزكاة يُسأل عنها أهل العلم.
+                        والنسبة 2.5% بعد مرور الحول. تفاصيل الحول والديون وأحكام الزكاة يُسأل عنها أهل العلم.
                     </p>
                 </article>
 
