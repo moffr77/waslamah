@@ -4481,3 +4481,74 @@ html.is-reading .reader-bar {
 .quran-screen.is-reader .reader-dock {
     margin-top: auto;
 }
+
+/* ------------------------------------------------------------------ 3.9 */
+/* مفتاح «وضع الهدوء»: كان بيتعرض شريحة فاضية لأن ستايل النقطة كان ناقص */
+.set-row .switch {
+    position: relative;
+    width: 52px;
+    min-width: 52px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid var(--frame-line);
+    background: var(--sheet-2);
+    transition: background 0.18s, border-color 0.18s;
+}
+
+.set-row .switch.is-on {
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.switch-dot {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 4px;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    transition: inset-inline-start 0.16s ease;
+}
+
+.set-row .switch.is-on .switch-dot {
+    inset-inline-start: calc(100% - 26px);
+}
+
+/* أهداف اللمس: كل زر رئيسي ٣٨ بكسل أو أكتر */
+.appbar-help { width: 38px; height: 38px; }
+.reader-bar .round-btn { width: 38px; height: 38px; }
+.hijri-arrow { width: 38px; height: 38px; }
+.toggle { width: 40px; height: 34px; }
+.foot-turn { width: 36px; height: 36px; }
+.mini-switch { width: 44px; height: 26px; }
+.mini-switch::after { width: 20px; height: 20px; top: 3px; }
+.mini-switch.is-on::after { transform: translateX(-18px); }
+.chip { min-width: 40px; }
+.src-more { min-height: 32px; padding: 4px 7px; }
+.fast-cell { height: 30px; }
+.khatma-grid { grid-template-columns: repeat(16, 1fr); gap: 3px; }
+
+/* الشاشات العريضة: عمود واحد في النص بدل ما الصفحة تتمدد على العرض كله */
+@media (min-width: 720px) {
+    .screen {
+        width: 100%;
+        max-width: 680px;
+        margin-inline: auto;
+    }
+
+    .tabbar {
+        max-width: 680px;
+        margin-inline: auto;
+        border: 1px solid var(--line);
+        border-bottom: 0;
+        border-radius: 18px 18px 0 0;
+    }
+
+    .app {
+        background: var(--page-bg);
+    }
+}
